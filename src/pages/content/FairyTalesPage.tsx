@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import ContentTable from '../../components/ContentTable';
 import AccessCell from '../../components/AccessCell';
 import AccessField from '../../components/AccessField';
-import { fairyTalesApi, categoriesApi, fairyTalePagesApi, dongengCategoriesApi } from '../../api/content';
+import { fairyTalesApi, fairyTalePagesApi, dongengCategoriesApi } from '../../api/content';
 import { useContentPage } from '../../hooks/useContentPage';
 import type { ColumnsType } from 'antd/es/table';
 import type { Access } from '../../components/AccessCell';
@@ -262,17 +262,8 @@ export default function FairyTalesPage() {
   const ctx = useContentPage('fairy-tales', fairyTalesApi);
   const [form] = Form.useForm();
 
-  const { data: categoriesData } = useQuery({
-    queryKey: ['content', 'categories', 'all'],
-    queryFn: () => categoriesApi.list({ page: 1, per_page: 100 }),
-  });
-  const categoryOptions = (categoriesData?.data ?? []).map((c: { id: string; name: string }) => ({
-    value: c.id,
-    label: c.name,
-  }));
-
-  // Dongeng's own dedicated (hierarchical) category taxonomy — separate from
-  // the generic `categoriesApi`/`category_id` field above.
+  // Dongeng's own (hierarchical) category taxonomy. The legacy generic
+  // `category_id` is no longer offered: that table is now the Belajar menu.
   const { data: dongengCategoriesData } = useQuery({
     queryKey: ['content', 'dongeng-categories', 'all'],
     queryFn: () => dongengCategoriesApi.list({ page: 1, per_page: 100 }),
@@ -290,7 +281,7 @@ export default function FairyTalesPage() {
   const handleSave = async () => {
     const values = await form.validateFields();
     // Category columns are nullable UUIDs: send null for "no category", never ''.
-    for (const key of ['category_id', 'dongeng_category_id', 'dongeng_sub_category_id']) {
+    for (const key of ['dongeng_category_id', 'dongeng_sub_category_id']) {
       if (!values[key]) values[key] = null;
     }
     ctx.onSave(values);
@@ -344,13 +335,6 @@ export default function FairyTalesPage() {
             <InputNumber min={0} style={{ width: '100%' }} />
           </Form.Item>
           <AccessField hasProduct={(ctx.editItem as FairyTale | null)?.price_idr != null} />
-          <Form.Item name="category_id" label="Category">
-            <Select
-              options={categoryOptions}
-              placeholder="Select a category"
-              allowClear
-            />
-          </Form.Item>
           <Form.Item name="dongeng_category_id" label="Dongeng Category">
             <Select
               options={dongengCategoryOptions}

@@ -7,11 +7,13 @@ import {
   EditOutlined,
   PlayCircleOutlined,
   PlusOutlined,
+  RadiusUprightOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
 import type { HurufContent, HurufStroke } from '../../api/huruf';
 import { GRID, importSvgStrokes, pathError } from '../../lib/svgPath';
 import TracingGuide from './TracingGuide';
+import { curvePath, grabPoint, newCurve, type Curve, type CurvePoint } from './curve';
 import { TEAL, sampleStrokes, useStrokeDemo } from './hurufUtils';
 
 const { Text } = Typography;
@@ -36,12 +38,15 @@ interface Props {
 
 /**
  * "Tebalkan": the tracing guide for upper and lower case. Strokes are drawn
- * as straight lines on the grid ("Gambar garis"), imported from an SVG, or
- * typed as paths; their order is the order a child traces them.
+ * on the grid as straight lines ("Gambar garis") or curves ("Gambar
+ * lengkung"), imported from an SVG, or typed as paths; their order is the
+ * order a child traces them.
  */
 export default function StrokeEditor({ upper, lower, value, onChange, errors }: Props) {
   const [tab, setTab] = useState<Case>('upper');
-  const [drawing, setDrawing] = useState(false);
+  const [tool, setTool] = useState<'line' | 'curve' | null>(null);
+  const [curve, setCurve] = useState<Curve | null>(null);
+  const [grabbed, setGrabbed] = useState<CurvePoint | null>(null);
   const [line, setLine] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -63,6 +68,49 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
 
   const addStroke = (path: string, label = `Garis ${strokes.length + 1}`) =>
     setStrokes([...strokes, { order: strokes.length + 1, label, path }]);
+
+  /** Drops anything half-drawn, so it can't land in the other tool or case. */
+  const discard = () => {
+    setLine(null);
+    setCurve(null);
+    setGrabbed(null);
+  };
+
+  const pickTool = (next: 'line' | 'curve') => {
+    discard();
+    setTool(tool === next ? null : next);
+  };
+
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!tool) return;
+    // Keep receiving the drag when the pointer leaves the grid.
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const p = toGrid(e);
+    if (curve) setGrabbed(grabPoint(curve, p));
+    else setLine({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
+  };
+
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (line) {
+      const p = toGrid(e);
+      setLine({ ...line, x2: p.x, y2: p.y });
+    } else if (curve && grabbed) {
+      setCurve({ ...curve, [grabbed]: toGrid(e) });
+    }
+  };
+
+  const onPointerUp = () => {
+    setGrabbed(null);
+    if (!line) return;
+    if (line.x1 !== line.x2 || line.y1 !== line.y2) {
+      if (tool === 'curve') {
+        setCurve(newCurve({ x: line.x1, y: line.y1 }, { x: line.x2, y: line.y2 }));
+      } else {
+        addStroke(`M${line.x1} ${line.y1} L${line.x2} ${line.y2}`);
+      }
+    }
+    setLine(null);
+  };
 
   const onImport = async (file: File) => {
     const { paths, skipped } = importSvgStrokes(await file.text());
@@ -97,7 +145,10 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
     <div>
       <Segmented
         value={tab}
-        onChange={(v) => setTab(v as Case)}
+        onChange={(v) => {
+          discard();
+          setTab(v as Case);
+        }}
         options={[
           { label: `Huruf besar ${upper}`, value: 'upper' },
           { label: `Huruf kecil ${lower}`, value: 'lower' },
@@ -108,9 +159,9 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
         <div>
           <div
             style={{
-              border: drawing ? `2px solid ${TEAL}` : '1px solid #eee',
+              border: tool ? `2px solid ${TEAL}` : '1px solid #eee',
               borderRadius: 14,
-              cursor: drawing ? 'crosshair' : 'default',
+              cursor: tool ? 'crosshair' : 'default',
             }}
           >
             <TracingGuide
@@ -118,23 +169,9 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
               dot={demo.dot}
               showGrid
               svgRef={svgRef}
-              onPointerDown={(e) => {
-                if (!drawing) return;
-                const p = toGrid(e);
-                setLine({ x1: p.x, y1: p.y, x2: p.x, y2: p.y });
-              }}
-              onPointerMove={(e) => {
-                if (!drawing || !line) return;
-                const p = toGrid(e);
-                setLine({ ...line, x2: p.x, y2: p.y });
-              }}
-              onPointerUp={() => {
-                if (!drawing || !line) return;
-                if (line.x1 !== line.x2 || line.y1 !== line.y2) {
-                  addStroke(`M${line.x1} ${line.y1} L${line.x2} ${line.y2}`);
-                }
-                setLine(null);
-              }}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
             >
               {line && (
                 <line
@@ -147,16 +184,47 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
                   strokeLinecap="round"
                 />
               )}
+              {curve && (
+                <g data-testid="curve-draft">
+                  <path
+                    d={curvePath(curve)}
+                    fill="none"
+                    stroke="#C85A1A"
+                    strokeWidth={4}
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M${curve.start.x} ${curve.start.y} L${curve.c1.x} ${curve.c1.y} M${curve.end.x} ${curve.end.y} L${curve.c2.x} ${curve.c2.y}`}
+                    stroke={TEAL}
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                  />
+                  {[curve.start, curve.end].map((pt, i) => (
+                    <circle key={i} cx={pt.x} cy={pt.y} r={5} fill="#C85A1A" />
+                  ))}
+                  {[curve.c1, curve.c2].map((pt, i) => (
+                    <circle key={i} cx={pt.x} cy={pt.y} r={8} fill="#fff" stroke={TEAL} strokeWidth={3} />
+                  ))}
+                </g>
+              )}
             </TracingGuide>
           </div>
           <Space wrap style={{ marginTop: 8 }}>
             <Button
               size="small"
               icon={<EditOutlined />}
-              type={drawing ? 'primary' : 'default'}
-              onClick={() => setDrawing(!drawing)}
+              type={tool === 'line' ? 'primary' : 'default'}
+              onClick={() => pickTool('line')}
             >
               Gambar garis
+            </Button>
+            <Button
+              size="small"
+              icon={<RadiusUprightOutlined />}
+              type={tool === 'curve' ? 'primary' : 'default'}
+              onClick={() => pickTool('curve')}
+            >
+              Gambar lengkung
             </Button>
             <Button size="small" icon={<UploadOutlined />} onClick={() => fileRef.current?.click()}>
               Unggah SVG
@@ -170,6 +238,32 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
               Putar contoh
             </Button>
           </Space>
+          {tool === 'curve' && (
+            <div style={{ marginTop: 8 }}>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {curve
+                  ? 'Geser dua bulatan putih untuk melengkungkan garis, lalu simpan.'
+                  : 'Tarik dari titik awal ke titik akhir.'}
+              </Text>
+              {curve && (
+                <Space style={{ display: 'flex', marginTop: 4 }}>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => {
+                      addStroke(curvePath(curve));
+                      discard();
+                    }}
+                  >
+                    Simpan lengkung
+                  </Button>
+                  <Button size="small" onClick={discard}>
+                    Batal
+                  </Button>
+                </Space>
+              )}
+            </div>
+          )}
           <input
             ref={fileRef}
             type="file"

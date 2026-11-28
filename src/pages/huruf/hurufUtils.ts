@@ -22,6 +22,8 @@ export function fieldErrorText(e: FieldError, upper: string): string {
       return 'Jenis file salah';
     case 'INVALID_URL':
       return 'URL harus lengkap dan diawali https://';
+    case 'NOT_A_FILE':
+      return 'Ini halaman GitHub, bukan file. Pakai tautan "Raw"';
     case 'INVALID_PATH':
       return 'Path garis tidak valid';
     case 'ORDER_INVALID':

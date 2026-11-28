@@ -186,7 +186,7 @@ export default function HurufListPage() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        title="Perubahan yang diterbitkan tampil di aplikasi dalam ±15 menit. Satu huruf bertanda Gratis bisa dibuka semua orang; huruf lain butuh Akses Premium."
+        title="Perubahan yang diterbitkan tampil di aplikasi dalam ±15 menit. Huruf bertanda Gratis bisa dibuka semua orang; huruf lain butuh Akses Premium."
       />
       {!ordering && (
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>

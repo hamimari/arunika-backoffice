@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -186,8 +186,9 @@ describe('HurufEditorPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Huruf A' })).toBeInTheDocument();
     expect(screen.getByLabelText('Kata contoh')).toHaveValue('Apel');
-    expect(screen.getByText(/apel.webp · 512 × 512 · 176 KB/)).toBeInTheDocument();
-    expect(screen.getByText(/a.mp3 · 1,2 detik/)).toBeInTheDocument();
+    // Files uploaded before uploads were turned off ask to be replaced by a URL.
+    expect(screen.getByText('File unggahan lama (apel.webp). Ganti dengan URL.')).toBeInTheDocument();
+    expect(screen.getByText('File unggahan lama (a.mp3). Ganti dengan URL.')).toBeInTheDocument();
     expect(screen.getByLabelText('Path garis 1')).toHaveValue('M150 30 L70 260');
     expect(screen.getByText(/Versi terbit: v3/)).toBeInTheDocument();
     expect(screen.getByText('Pratinjau')).toBeInTheDocument();
@@ -253,18 +254,16 @@ describe('HurufEditorPage', () => {
     expect(screen.getByText(/Draft belum bisa diterbitkan/)).toBeInTheDocument();
   });
 
-  it('shows why an upload was refused', async () => {
+  it('offers no file upload, only URLs', async () => {
     mock.onGet('/admin/huruf/letters/id-A/draft').reply(200, { data: draft() });
     mock.onPost('/admin/huruf/letters/id-A/preview').reply(200, { data: null });
-    mock.onPost('/admin/assets').reply(422, { code: 'INVALID_ASSET', reason: 'TOO_LARGE' });
-    const user = userEvent.setup();
     renderAt('/huruf/id-A');
     await screen.findByLabelText('Kata contoh');
 
-    const input = screen.getByLabelText('Unggah Apel') as HTMLInputElement;
-    await user.upload(input, new File(['x'.repeat(10)], 'big.png', { type: 'image/png' }));
-    expect(await screen.findByText('Ukuran gambar maksimal 500 KB')).toBeInTheDocument();
-    expect(mock.history.put).toHaveLength(0);
+    expect(screen.queryByLabelText('Unggah Apel')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pakai URL')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^(Unggah|Ganti)$/ })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('URL Apel')).toBeInTheDocument();
   });
 
   it('flags an invalid stroke path as it is typed', async () => {
@@ -274,6 +273,46 @@ describe('HurufEditorPage', () => {
     const path = await screen.findByLabelText('Path garis 1');
     fireEvent.change(path, { target: { value: 'M10 10 A5 5' } });
     expect(screen.getByText(/unsupported character "A"/)).toBeInTheDocument();
+  });
+
+  it('draws a curve, bends it and saves it as a stroke', async () => {
+    mock.onGet('/admin/huruf/letters/id-A/draft').reply(200, { data: draft() });
+    mock.onPost('/admin/huruf/letters/id-A/preview').reply(200, { data: null });
+    renderAt('/huruf/id-A');
+    await screen.findByLabelText('Path garis 1');
+    // The phone preview draws the same guide; only the editor's has grid lines.
+    const grid = screen
+      .getAllByRole('img', { name: 'Garis panduan tebalkan' })
+      .find((svg) => svg.querySelectorAll('line').length > 3)!;
+    vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 300, height: 300,
+    } as DOMRect);
+    const drag = (from: [number, number], to: [number, number]) => {
+      fireEvent.pointerDown(grid, { clientX: from[0], clientY: from[1] });
+      fireEvent.pointerMove(grid, { clientX: to[0], clientY: to[1] });
+      fireEvent.pointerUp(grid, { clientX: to[0], clientY: to[1] });
+    };
+
+    fireEvent.click(screen.getByRole('button', { name: /Gambar lengkung/ }));
+    drag([90, 60], [90, 150]);
+    // Nothing is saved until the curve is confirmed.
+    expect(screen.queryByLabelText('Path garis 2')).not.toBeInTheDocument();
+    drag([90, 90], [230, 60]);
+    drag([90, 120], [230, 150]);
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan lengkung' }));
+
+    expect(screen.getByLabelText('Path garis 2')).toHaveValue('M90 60 C230 60 230 150 90 150');
+    expect(screen.queryByTestId('curve-draft')).not.toBeInTheDocument();
+
+    // Cancelling, or switching case, drops a half-made curve.
+    drag([90, 150], [90, 250]);
+    // Scoped to the editor: a closing dialog elsewhere also has a "Batal".
+    const actions = screen.getByRole('button', { name: 'Simpan lengkung' }).parentElement!.parentElement!;
+    fireEvent.click(within(actions).getByRole('button', { name: 'Batal' }));
+    expect(screen.queryByTestId('curve-draft')).not.toBeInTheDocument();
+    drag([90, 150], [90, 250]);
+    fireEvent.click(screen.getByText('Huruf kecil a'));
+    expect(screen.queryByTestId('curve-draft')).not.toBeInTheDocument();
   });
 
   it('turns the free letter off and on', async () => {
@@ -299,12 +338,13 @@ describe('HurufEditorPage', () => {
     renderAt('/huruf/id-A');
     await screen.findByLabelText('Kata contoh');
 
-    const sources = screen.getAllByText('Pakai URL');
-    fireEvent.click(sources[1]); // the letter sound
-    fireEvent.change(screen.getByLabelText('URL Bunyi huruf "A"'), {
-      target: { value: 'https://pub-1.r2.dev/a.mp3' },
-    });
+    const field = screen.getByLabelText('URL Bunyi huruf "A"');
+    fireEvent.change(field, { target: { value: 'https://pub-1.r2.dev/a.mp3' } });
     expect(screen.getByText(/r2\.dev diblokir/)).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: 'https://github.com/o/r/blob/main/a.mp3' } });
+    expect(screen.getByText('Ini halaman GitHub, bukan file. Pakai tautan "Raw"')).toBeInTheDocument();
+    fireEvent.change(field, { target: { value: 'https://media.haloarunika.com/huruf/apel.png' } });
+    expect(screen.getByText('Ini file gambar, bukan suara')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('URL Bunyi huruf "A"'), {
       target: { value: 'https://media.haloarunika.com/huruf/a.mp3' },
     });

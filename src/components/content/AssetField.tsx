@@ -12,6 +12,11 @@ const seconds = (ms: number) => `${(ms / 1000).toLocaleString('id-ID', { maximum
 
 type Source = 'upload' | 'url';
 
+/** File uploads are off for now: media are links to files hosted elsewhere
+ *  (media.haloarunika.com), stored as the URL in the content. Flip to true to
+ *  bring back "Unggah file". */
+export const UPLOADS_ENABLED = false;
+
 interface Props {
   kind: AssetKind;
   label: string;
@@ -29,8 +34,8 @@ interface Props {
   placeholder?: string;
 }
 
-/** An image or audio slot: an uploaded file (details, play, "Ganti" /
- *  "Hapus") or, with "Pakai URL", a file already hosted elsewhere (R2). */
+/** An image or audio slot: a link to a file hosted elsewhere, or (when
+ *  UPLOADS_ENABLED) an uploaded file with details, play, "Ganti" / "Hapus". */
 export default function AssetField({
   kind,
   label,
@@ -48,9 +53,11 @@ export default function AssetField({
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [source, setSource] = useState<Source>(!asset && url ? 'url' : 'upload');
+  const [source, setSource] = useState<Source>(!UPLOADS_ENABLED || (!asset && url) ? 'url' : 'upload');
   const usingUrl = source === 'url';
-  const src = usingUrl ? url.trim() : asset?.url;
+  // A file uploaded before uploads were turned off; a URL replaces it.
+  const legacyAsset = !UPLOADS_ENABLED && asset && !url.trim() ? asset : undefined;
+  const src = usingUrl ? url.trim() || legacyAsset?.url : asset?.url;
 
   const upload = async (file: File) => {
     setUploadError(null);
@@ -77,7 +84,7 @@ export default function AssetField({
     setPlaying(true);
   };
 
-  const warning = usingUrl && url.trim() ? urlWarning(url) : null;
+  const warning = usingUrl && url.trim() ? urlWarning(url, kind) : null;
   const message = uploadError ?? error ?? warning;
   return (
     <div
@@ -123,8 +130,12 @@ export default function AssetField({
             <Text strong>{label}</Text>
             <div>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                {usingUrl
-                  ? 'File dari URL, tidak diperiksa ukurannya'
+                {legacyAsset
+                  ? `File unggahan lama (${legacyAsset.original_name}). Ganti dengan URL.`
+                  : usingUrl
+                    ? kind === 'image'
+                      ? 'Tempel URL gambar PNG atau WebP (https://…)'
+                      : 'Tempel URL suara MP3 atau AAC (https://…)'
                   : asset
                     ? kind === 'image'
                       ? `${asset.original_name} · ${asset.width} × ${asset.height} · ${kb(asset.bytes)} · maks 500 KB`
@@ -138,7 +149,7 @@ export default function AssetField({
           </div>
         </Space>
         <Space>
-          {onUrlChange && (
+          {UPLOADS_ENABLED && onUrlChange && (
             <Segmented<Source>
               size="small"
               aria-label={`Sumber ${label}`}
@@ -184,18 +195,20 @@ export default function AssetField({
           {message}
         </Text>
       )}
-      <input
-        ref={input}
-        type="file"
-        aria-label={`Unggah ${label}`}
-        accept={kind === 'image' ? 'image/png,image/webp' : 'audio/mpeg,audio/aac,.mp3,.aac'}
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) void upload(f);
-          e.target.value = '';
-        }}
-      />
+      {UPLOADS_ENABLED && (
+        <input
+          ref={input}
+          type="file"
+          aria-label={`Unggah ${label}`}
+          accept={kind === 'image' ? 'image/png,image/webp' : 'audio/mpeg,audio/aac,.mp3,.aac'}
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void upload(f);
+            e.target.value = '';
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -317,7 +317,6 @@ describe('AngkaPage', () => {
     await user.click(within(row).getByRole('button', { name: 'Edit' }));
     const name = await screen.findByLabelText('Nama angka');
     fireEvent.change(name, { target: { value: 'empat!' } });
-    await user.click(screen.getAllByText('Pakai URL')[0]);
     fireEvent.change(screen.getByLabelText(/^URL Suara/), {
       target: { value: 'https://media.haloarunika.com/angka/4.mp3' },
     });
@@ -367,7 +366,7 @@ describe('Object library', () => {
     const name = await screen.findByLabelText('Nama benda');
     fireEvent.change(name, { target: { value: 'kucing' } });
     expect(screen.getByLabelText('Teks pertanyaan')).toHaveValue('Ada berapa kucing?');
-    expect(screen.getByText('PNG/WebP latar transparan, maks. 300 KB')).toBeInTheDocument();
+    expect(screen.getByText('Tempel URL gambar PNG atau WebP (https://…)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Simpan draft' }));
     await waitFor(() => expect(mock.history.put).toHaveLength(1));
     expect(JSON.parse(mock.history.put[0].data as string).draft.question_text).toBe('Ada berapa kucing?');
@@ -410,7 +409,7 @@ describe('AngkaLevelEditorPage', () => {
     expect(await screen.findByLabelText('Nama level')).toHaveValue('Hitung 1 sampai 10');
     expect(screen.getByText('Ada perubahan belum terbit')).toBeInTheDocument();
     expect(screen.getByText(/Versi terbit: v1/)).toBeInTheDocument();
-    expect(await screen.findByText(/Saat ini: Level 1. Hanya satu level yang bisa gratis./)).toBeInTheDocument();
+    expect(await screen.findByText(/Level gratis saat ini: Level 1\. Boleh lebih dari satu level yang gratis\./)).toBeInTheDocument();
     expect(screen.getByText(/Satu benda per soal, dipilih acak. 2 benda dipilih./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Apel/, pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ikan/, pressed: false })).toBeInTheDocument();

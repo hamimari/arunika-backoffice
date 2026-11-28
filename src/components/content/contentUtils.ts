@@ -22,7 +22,13 @@ export function statusGroup(item: StatusItem): Exclude<StatusFilter, 'all'> {
 
 /** A problem with an external URL the backend would also refuse or the app
  *  couldn't load, or null. */
-export function urlWarning(url: string): string | null {
+const EXT_KIND: Record<string, 'image' | 'audio'> = {
+  mp3: 'audio', m4a: 'audio', aac: 'audio', wav: 'audio', ogg: 'audio', opus: 'audio',
+  png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', gif: 'image',
+};
+
+/** Problems visible in the URL itself; the backend checks the same on publish. */
+export function urlWarning(url: string, kind?: 'image' | 'audio'): string | null {
   let u: URL;
   try {
     u = new URL(url.trim());
@@ -32,6 +38,13 @@ export function urlWarning(url: string): string | null {
   if (u.protocol !== 'https:') return 'URL harus diawali https://';
   if (u.hostname.endsWith('.r2.dev')) {
     return 'Domain r2.dev diblokir sebagian provider di Indonesia. Pakai domain sendiri, misalnya media.haloarunika.com.';
+  }
+  if (/^(www\.)?github\.com$/i.test(u.hostname) && u.pathname.includes('/blob/')) {
+    return 'Ini halaman GitHub, bukan file. Pakai tautan "Raw"';
+  }
+  const extKind = new Map(Object.entries(EXT_KIND)).get(u.pathname.split('.').pop()?.toLowerCase() ?? '');
+  if (kind && extKind && extKind !== kind) {
+    return kind === 'image' ? 'Ini file suara, bukan gambar' : 'Ini file gambar, bukan suara';
   }
   return null;
 }

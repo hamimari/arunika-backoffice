@@ -261,8 +261,7 @@ function LetterEditor({ id, initial, reload }: EditorProps) {
                 </Col>
               </Row>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                Hanya satu huruf yang bisa gratis: menyalakannya di sini mematikan huruf gratis sebelumnya. Huruf gratis bisa
-                dibuka tanpa Akses Premium sebagai contoh.
+                Huruf gratis bisa dibuka tanpa Akses Premium. Boleh lebih dari satu huruf yang gratis.
                 {!canPublish && ' Mengubah tampilan dan huruf gratis butuh peran Publisher.'}
               </Text>
             </Card>
@@ -326,7 +325,7 @@ function LetterEditor({ id, initial, reload }: EditorProps) {
               </Row>
             </Card>
 
-            <Card title="Dengar" extra={<Text type="secondary">Unggah rekaman · MP3 atau AAC · maks 10 detik · maks 300 KB, atau pakai URL</Text>}>
+            <Card title="Dengar" extra={<Text type="secondary">URL rekaman MP3 atau AAC · maks 10 detik</Text>}>
               <Space orientation="vertical" style={{ width: '100%' }}>
                 <AssetField
                   kind="audio"

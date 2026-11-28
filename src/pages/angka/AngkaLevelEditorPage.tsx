@@ -81,7 +81,7 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
 
   const levels = useQuery({ queryKey: ['angka-levels'], queryFn: angkaApi.levels.list });
   const objects = useQuery({ queryKey: ['angka-objects'], queryFn: angkaApi.objects.list });
-  const freeLevel = levels.data?.find((l) => l.is_free);
+  const freeLevels = (levels.data ?? []).filter((l) => l.is_free);
 
   const refreshList = () => queryClient.invalidateQueries({ queryKey: ['angka-levels'] });
 
@@ -245,8 +245,8 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
           description={
             <>
               Level ini menghitung sampai {draft.range.max} sambil memutar suara tiap angka. Buka{' '}
-              <Link to="/angka?tab=numbers">tab Kenal Angka</Link>, klik <b>Edit</b> pada angka itu, isi Suara (unggah
-              file atau tempel URL), lalu klik <b>Terbitkan</b>. Setelah itu terbitkan level ini lagi.
+              <Link to="/angka?tab=numbers">tab Kenal Angka</Link>, klik <b>Edit</b> pada angka itu, isi Suara (tempel
+              URL file MP3), lalu klik <b>Terbitkan</b>. Setelah itu terbitkan level ini lagi.
             </>
           }
         />
@@ -315,8 +315,9 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
                     <Text strong>Gratis untuk semua</Text>
                     <div>
                       <Text type="secondary" style={{ fontSize: 12 }}>
-                        Saat ini: {freeLevel ? `Level ${freeLevel.sort_order}` : 'belum ada'}. Hanya satu level yang
-                        bisa gratis.
+                        Level gratis saat ini:{' '}
+                        {freeLevels.length ? freeLevels.map((l) => `Level ${l.sort_order}`).join(', ') : 'belum ada'}.
+                        Boleh lebih dari satu level yang gratis.
                       </Text>
                     </div>
                   </div>

@@ -9,15 +9,14 @@ import api from '../../api/client';
 import ArCardsPage from '../../pages/content/ArCardsPage';
 import ArCardCategoriesPage from '../../pages/content/ArCardCategoriesPage';
 import BadgesPage from '../../pages/content/BadgesPage';
-import CategoriesPage from '../../pages/content/CategoriesPage';
 import CountingPage from '../../pages/content/CountingPage';
 import TracingPage from '../../pages/content/TracingPage';
 
 /**
- * Six of the content pages are the same page: each wires `useContentPage`
+ * Five of the content pages are the same page: each wires `useContentPage`
  * to a `contentApi(type)` module and renders a `ContentTable`. Their listing,
  * search, pagination, delete and visibility behaviour is therefore one
- * implementation, and testing it six times over would be six copies of the
+ * implementation, and testing it five times over would be five copies of the
  * same assertions.
  *
  * So this covers the shared behaviour once per page — cheaply, by
@@ -71,13 +70,6 @@ const cases: PageCase[] = [
     endpoint: '/admin/content/badges',
     row: { id: 'b1', feature: 'AR_CARD', level: 3, threshold: 10, hidden: false },
     visibleText: 'AR_CARD',
-  },
-  {
-    name: 'CategoriesPage',
-    Page: CategoriesPage,
-    endpoint: '/admin/content/categories',
-    row: { id: 'g1', name: 'Kendaraan', hidden: false },
-    visibleText: 'Kendaraan',
   },
   {
     name: 'CountingPage',

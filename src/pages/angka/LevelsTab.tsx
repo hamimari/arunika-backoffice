@@ -192,7 +192,7 @@ export default function LevelsTab({ levels, objects, loading, onManageObjects }:
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        title="Soal dibuat otomatis dari rentang angka dan benda di tiap level. Satu level bertanda Gratis bisa dimainkan tanpa Akses Premium."
+        title="Soal dibuat otomatis dari rentang angka dan benda di tiap level. Level bertanda Gratis bisa dimainkan tanpa Akses Premium."
       />
       <Table
         rowKey="id"

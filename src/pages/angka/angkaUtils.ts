@@ -25,6 +25,8 @@ export function angkaFieldErrorText(e: FieldError): string {
       return 'Jenis file salah';
     case 'INVALID_URL':
       return 'URL harus lengkap dan diawali https://';
+    case 'NOT_A_FILE':
+      return 'Ini halaman GitHub, bukan file. Pakai tautan "Raw"';
     case 'NOT_PUBLISHED':
       return e.path === 'prerequisite_id' ? 'Level syarat harus sudah terbit' : 'Benda harus sudah terbit';
     case 'OUT_OF_RANGE':

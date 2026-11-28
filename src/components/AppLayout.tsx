@@ -30,7 +30,7 @@ const menuItems = [
     icon: <AppstoreOutlined />,
     label: 'Content',
     children: [
-      { key: '/content/categories', icon: <AppstoreOutlined />, label: 'Categories' },
+      { key: '/content/categories', icon: <AppstoreOutlined />, label: 'Menu Belajar' },
       { key: '/content/ar-card-categories', icon: <AppstoreOutlined />, label: 'AR Card Categories' },
       { key: '/content/dongeng-categories', icon: <AppstoreOutlined />, label: 'Dongeng Categories' },
       { key: '/content/banners', icon: <PictureOutlined />, label: 'Banners' },
