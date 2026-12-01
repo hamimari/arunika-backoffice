@@ -1,7 +1,14 @@
 import { useMemo } from 'react';
 import type { HurufStroke } from '../../api/huruf';
 import { GRID, type Point } from '../../lib/svgPath';
-import { TEAL, sampleStrokes } from './hurufUtils';
+import {
+  ARROW_GAP,
+  TEAL,
+  markerShifts,
+  pointAlong,
+  sampleStrokes,
+  strokeArrow,
+} from './hurufUtils';
 
 const BAND = '#E9E0D6';
 const INK = '#C85A1A';
@@ -38,6 +45,7 @@ export default function TracingGuide({
   ...pointer
 }: Props) {
   const sampled = useMemo(() => sampleStrokes(strokes), [strokes]);
+  const shifts = useMemo(() => markerShifts(sampled), [sampled]);
   return (
     <svg
       ref={svgRef}
@@ -82,41 +90,49 @@ export default function TracingGuide({
           strokeLinecap="round"
         />
       ))}
-      {sampled.map((s) => {
-        const pts = s.samples;
-        if (pts.length < 4) return null;
-        const i = Math.min(pts.length - 1, Math.max(1, Math.floor(pts.length * 0.6)));
-        const angle = Math.atan2(pts[i].y - pts[i - 1].y, pts[i].x - pts[i - 1].x);
-        const x = pts[i].x - Math.sin(angle) * 30;
-        const y = pts[i].y + Math.cos(angle) * 30;
+      {sampled.map((s, i) => {
+        const a = strokeArrow(s.samples, shifts[i] + ARROW_GAP);
+        if (!a) return null;
         return (
           <g
             key={`arrow-${s.order}`}
-            transform={`translate(${x} ${y}) rotate(${(angle * 180) / Math.PI})`}
+            transform={`translate(${a.x} ${a.y}) rotate(${a.angle})`}
             stroke={TEAL}
             strokeWidth={3.5}
             strokeLinecap="round"
             fill="none"
           >
-            <path d="M-9 0 L9 0 M2 -6 L9 0 L2 6" />
+            <path
+              d={`M0 0 L${a.len.toFixed(1)} 0 M${(a.len - 7).toFixed(1)} -6 L${a.len.toFixed(
+                1,
+              )} 0 L${(a.len - 7).toFixed(1)} 6`}
+            />
           </g>
         );
       })}
-      {sampled.map((s) => (
-        <g key={`marker-${s.order}`}>
-          <circle cx={s.samples[0].x} cy={s.samples[0].y} r={12} fill={TEAL} />
-          <text
-            x={s.samples[0].x}
-            y={s.samples[0].y + 5}
-            textAnchor="middle"
-            fontSize={14}
-            fontWeight={700}
-            fill="#fff"
-          >
-            {s.order}
-          </text>
-        </g>
-      ))}
+      {sampled.map((s, i) => {
+        const at = pointAlong(s.samples, shifts[i]);
+        const active = i === activeIndex;
+        return (
+          <g key={`marker-${s.order}`}>
+            {active && (
+              <circle
+                cx={at.x}
+                cy={at.y}
+                r={18}
+                fill="none"
+                stroke={TEAL}
+                strokeOpacity={0.3}
+                strokeWidth={3}
+              />
+            )}
+            <circle cx={at.x} cy={at.y} r={active ? 15 : 12} fill={TEAL} />
+            <text x={at.x} y={at.y + 5} textAnchor="middle" fontSize={14} fontWeight={700} fill="#fff">
+              {s.order}
+            </text>
+          </g>
+        );
+      })}
       {dot && <circle cx={dot.x} cy={dot.y} r={12} fill="#fff" stroke={INK} strokeWidth={4} />}
       {children}
     </svg>
