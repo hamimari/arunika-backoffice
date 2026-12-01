@@ -20,14 +20,33 @@ import {
 import { CheckOutlined, HistoryOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { angkaApi, type AngkaLayout, type AngkaLevelContent, type AngkaLevelDraft } from '../../api/angka';
+import {
+  ANGKA_AGES,
+  angkaApi,
+  type AngkaAnswerMode,
+  type AngkaLayout,
+  type AngkaLevelContent,
+  type AngkaLevelDraft,
+} from '../../api/angka';
 import { errorCode, validationFields } from '../../api/huruf';
 import { useCanPublish } from '../../store/authStore';
 import HistoryDrawer from '../../components/content/HistoryDrawer';
 import StatusTag from '../../components/content/StatusTag';
 import { AUTOSAVE_MS } from '../../components/content/contentUtils';
 import QuestionPreview from './QuestionPreview';
-import { ANGKA_BLUE, RUST, angkaFieldErrorText, swatch } from './angkaUtils';
+import LayoutGlyph from './LayoutGlyph';
+import {
+  ANGKA_BLUE,
+  LAYOUTS,
+  MODES,
+  RUST,
+  accuracyBand,
+  ageLabel,
+  angkaFieldErrorText,
+  defaultStars,
+  maxReview,
+  swatch,
+} from './angkaUtils';
 
 const { Text, Title } = Typography;
 
@@ -79,9 +98,7 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const rev = useRef(initial.draft_rev);
 
-  const levels = useQuery({ queryKey: ['angka-levels'], queryFn: angkaApi.levels.list });
   const objects = useQuery({ queryKey: ['angka-objects'], queryFn: angkaApi.objects.list });
-  const freeLevels = (levels.data ?? []).filter((l) => l.is_free);
 
   const refreshList = () => queryClient.invalidateQueries({ queryKey: ['angka-levels'] });
 
@@ -147,22 +164,29 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
     onError: () => message.error('Gagal mengubah tampilan level'),
   });
 
-  const setFree = useMutation({
-    mutationFn: (free: boolean) => (free ? angkaApi.levels.setFree(id) : angkaApi.levels.unsetFree(id)),
-    onSuccess: (_, free) => {
-      message.success(
-        free ? `${draft.name} sekarang gratis untuk semua` : `${draft.name} sekarang butuh Akses Premium`,
-      );
-      void refreshList();
-      void reload();
-    },
-    onError: () => message.error('Gagal mengubah level gratis'),
-  });
-
   const edit = (patch: Partial<AngkaLevelContent>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setDirty(true);
     if (Object.keys(errors).length) setErrors({});
+  };
+  /** Switching the answer method moves the stars to that method's defaults
+   *  when they were still the other method's. */
+  const setMode = (mode: AngkaAnswerMode) => {
+    const other = defaultStars(draft.answer_mode);
+    const keepStars = draft.stars.three !== other.three || draft.stars.two !== other.two;
+    edit({ answer_mode: mode, stars: keepStars ? draft.stars : defaultStars(mode) });
+  };
+  /** Campur needs distractors, and only Campur has them. */
+  const setLayout = (layout: AngkaLayout) =>
+    edit({ layout, distractors: { ...draft.distractors, enabled: layout === 'mixed' } });
+  const toggleDistractor = (objectId: string) => {
+    const ids = draft.distractors.object_ids;
+    edit({
+      distractors: {
+        ...draft.distractors,
+        object_ids: ids.includes(objectId) ? ids.filter((o) => o !== objectId) : [...ids, objectId],
+      },
+    });
   };
   const toggleObject = (objectId: string) =>
     edit({
@@ -181,11 +205,14 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
   const publisherOnly = canPublish ? undefined : 'Butuh peran Publisher';
   const n = draft.question_count;
   const usable = (objects.data ?? []).filter((o) => o.status !== 'hidden' || draft.object_ids.includes(o.id));
+  const reviewMax = draft.range.min > 1 ? maxReview(n) : 0;
+  const band = accuracyBand(draft.answer_mode);
+  const layoutLimit = LAYOUTS.find((l) => l.value === draft.layout)?.max ?? 20;
 
   return (
     <>
       <Text type="secondary">
-        <Link to="/angka">Konten Belajar / Angka</Link> / Level {meta.sort_order}
+        <Link to="/angka">Konten Belajar / Angka</Link> / {ageLabel(draft.age)} / Level {meta.number}
       </Text>
       <div
         style={{
@@ -199,13 +226,16 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
         <div>
           <Space align="center">
             <Title level={2} style={{ margin: 0 }}>
-              {draft.name || `Level ${meta.sort_order}`}
+              {draft.name || `Level ${meta.number}`}
             </Title>
             {unpublished && meta.version != null && <Tag color="gold">Ada perubahan belum terbit</Tag>}
             <StatusTag item={meta} />
           </Space>
           <div>
-            <Text type="secondary">{save.isPending ? 'Menyimpan…' : savedLine(meta)}</Text>
+            <Text type="secondary">
+              {save.isPending ? 'Menyimpan…' : savedLine(meta)}
+              {meta.accuracy != null && ` · Benar pertama 14 hari: ${meta.accuracy}%`}
+            </Text>
           </div>
         </div>
         <Space>
@@ -267,27 +297,25 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
                   </Form.Item>
                 </Col>
                 <Col xs={12} md={5}>
-                  <Form.Item label="Urutan" tooltip="Ubah urutan dengan menyeret baris di daftar level">
-                    <InputNumber aria-label="Urutan" value={meta.sort_order} disabled style={{ width: '100%' }} />
+                  <Form.Item label="Usia disarankan" validateStatus={status('age')} help={err('age')}>
+                    <Select
+                      aria-label="Usia disarankan"
+                      value={draft.age}
+                      onChange={(v) => edit({ age: v })}
+                      options={ANGKA_AGES.map((a) => ({ value: a, label: a >= 6 ? '6 tahun ke atas' : `${a} tahun` }))}
+                    />
                   </Form.Item>
                 </Col>
-                <Col xs={12} md={9}>
-                  <Form.Item
-                    label="Terbuka setelah"
-                    validateStatus={status('prerequisite_id')}
-                    help={err('prerequisite_id')}
-                  >
-                    <Select
-                      aria-label="Terbuka setelah"
-                      value={draft.prerequisite_id ?? ''}
-                      onChange={(v) => edit({ prerequisite_id: v || null })}
-                      options={[
-                        { value: '', label: 'Tanpa syarat' },
-                        ...(levels.data ?? [])
-                          .filter((l) => l.id !== id)
-                          .map((l) => ({ value: l.id, label: `Level ${l.sort_order} · ${l.name}` })),
-                      ]}
-                    />
+                <Col xs={12} md={3}>
+                  <Form.Item label="Urutan" tooltip="Ubah urutan dengan menyeret baris di daftar level">
+                    <InputNumber aria-label="Urutan" value={meta.number} disabled style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={6}>
+                  <Form.Item label="Terbuka setelah" tooltip="Level terbuka berurutan mulai dari level pertama untuk usia anak">
+                    <Text aria-label="Terbuka setelah">
+                      {meta.after_number ? `Level ${meta.after_number} · ${meta.after_name}` : 'Langsung terbuka'}
+                    </Text>
                   </Form.Item>
                 </Col>
               </Row>
@@ -303,25 +331,10 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
                   />
                   <Text strong>Tampil di aplikasi</Text>
                 </Space>
-                <Space align="start">
-                  <Switch
-                    aria-label="Gratis untuk semua"
-                    checked={meta.is_free}
-                    disabled={!canPublish}
-                    title={publisherOnly}
-                    onChange={(v) => setFree.mutate(v)}
-                  />
-                  <div>
-                    <Text strong>Gratis untuk semua</Text>
-                    <div>
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        Level gratis saat ini:{' '}
-                        {freeLevels.length ? freeLevels.map((l) => `Level ${l.sort_order}`).join(', ') : 'belum ada'}.
-                        Boleh lebih dari satu level yang gratis.
-                      </Text>
-                    </div>
-                  </div>
-                </Space>
+                <Text type="secondary" style={{ maxWidth: 420, display: 'block' }}>
+                  Gratis atau Berbayar diatur di kolom Akses pada daftar level. Level ini{' '}
+                  <b>{meta.is_free ? 'gratis' : 'berbayar'}</b>.
+                </Text>
               </Space>
             </Card>
 
@@ -450,30 +463,224 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
                   {usable.length === 0 && <Text type="secondary">Belum ada benda di pustaka.</Text>}
                 </Space>
               </Form.Item>
-              <Form.Item label="Susunan gambar" validateStatus={status('layout')} help={err('layout')}>
-                <Space>
-                  {(
-                    [
-                      ['scatter', 'Tersebar'],
-                      ['rows', 'Baris'],
-                    ] as [AngkaLayout, string][]
-                  ).map(([value, label]) => (
-                    <Button
-                      key={value}
-                      aria-pressed={draft.layout === value}
-                      onClick={() => edit({ layout: value })}
-                      style={{
-                        minWidth: 140,
-                        height: 48,
-                        borderColor: draft.layout === value ? RUST : undefined,
-                        background: draft.layout === value ? '#FDF1E8' : undefined,
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </Space>
+              <Form.Item label="Cara menjawab" validateStatus={status('answer_mode')} help={err('answer_mode')}>
+                <div role="radiogroup" aria-label="Cara menjawab" style={{ display: 'grid', gap: 8, gridTemplateColumns: '1fr 1fr' }}>
+                  {MODES.map((m) => {
+                    const on = draft.answer_mode === m.value;
+                    return (
+                      <button
+                        key={m.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setMode(m.value)}
+                        style={{
+                          textAlign: 'left',
+                          padding: 12,
+                          borderRadius: 12,
+                          cursor: 'pointer',
+                          border: on ? `1.5px solid ${RUST}` : '1px solid #DCD3C9',
+                          background: on ? '#FFF4EC' : '#fff',
+                        }}
+                      >
+                        <Text strong>{m.name}</Text>
+                        <div>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {m.desc}
+                          </Text>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </Form.Item>
+              <Form.Item
+                label="Susunan gambar"
+                validateStatus={status('layout')}
+                help={
+                  err('layout') ??
+                  (draft.range.max > layoutLimit
+                    ? `Susunan ini maksimal ${layoutLimit} benda; jumlah paling banyak sekarang ${draft.range.max}.`
+                    : undefined)
+                }
+              >
+                <div
+                  role="radiogroup"
+                  aria-label="Susunan gambar"
+                  style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}
+                >
+                  {LAYOUTS.map((l) => {
+                    const on = draft.layout === l.value;
+                    return (
+                      <button
+                        key={l.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        aria-label={l.name}
+                        onClick={() => setLayout(l.value)}
+                        style={{
+                          display: 'flex',
+                          gap: 8,
+                          alignItems: 'center',
+                          textAlign: 'left',
+                          padding: 10,
+                          borderRadius: 12,
+                          cursor: 'pointer',
+                          border: on ? `1.5px solid ${RUST}` : '1px solid #DCD3C9',
+                          background: on ? '#FFF4EC' : '#fff',
+                        }}
+                      >
+                        <LayoutGlyph layout={l.value} color={on ? RUST : '#857A70'} />
+                        <span>
+                          <Text strong>{l.name}</Text>
+                          <br />
+                          <Text type="secondary" style={{ fontSize: 11 }}>
+                            {l.desc} · maks. {l.max}
+                          </Text>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Form.Item>
+              <Form.Item
+                validateStatus={status('distractors.enabled', 'distractors.min', 'distractors.max', 'distractors.object_ids')}
+                help={err('distractors.enabled', 'distractors.min', 'distractors.max', 'distractors.object_ids')}
+              >
+                <Space align="start">
+                  <Switch
+                    aria-label="Benda pengecoh"
+                    checked={draft.distractors.enabled}
+                    onChange={(v) =>
+                      edit({
+                        layout: v ? 'mixed' : draft.layout === 'mixed' ? 'scatter' : draft.layout,
+                        distractors: { ...draft.distractors, enabled: v },
+                      })
+                    }
+                  />
+                  <div>
+                    <Text strong>Benda pengecoh</Text>
+                    <div>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        Benda lain ikut tampil; anak hanya menghitung benda yang ditanya. Menyalakan ini memilih susunan
+                        Campur.
+                      </Text>
+                    </div>
+                  </div>
+                </Space>
+                {draft.distractors.enabled && (
+                  <div style={{ marginTop: 10, paddingLeft: 52 }}>
+                    <Space wrap>
+                      <span>Jumlah pengecoh</span>
+                      <InputNumber
+                        aria-label="Pengecoh paling sedikit"
+                        min={1}
+                        max={5}
+                        value={draft.distractors.min}
+                        onChange={(v) => edit({ distractors: { ...draft.distractors, min: v ?? 1 } })}
+                      />
+                      <span>–</span>
+                      <InputNumber
+                        aria-label="Pengecoh paling banyak"
+                        min={1}
+                        max={5}
+                        value={draft.distractors.max}
+                        onChange={(v) => edit({ distractors: { ...draft.distractors, max: v ?? 1 } })}
+                      />
+                      <span>per soal</span>
+                    </Space>
+                    <div style={{ marginTop: 8 }}>
+                      <Space wrap>
+                        {usable
+                          .filter((o) => !draft.object_ids.includes(o.id))
+                          .map((o, i) => {
+                            const on = draft.distractors.object_ids.includes(o.id);
+                            return (
+                              <Button
+                                key={o.id}
+                                size="small"
+                                shape="round"
+                                aria-pressed={on}
+                                aria-label={`Pengecoh ${o.name}`}
+                                onClick={() => toggleDistractor(o.id)}
+                                style={{ borderColor: on ? ANGKA_BLUE : undefined, background: on ? '#EEF4FC' : swatch(i) }}
+                              >
+                                {o.name || '—'} {on && <CheckOutlined style={{ color: ANGKA_BLUE }} />}
+                              </Button>
+                            );
+                          })}
+                      </Space>
+                    </div>
+                  </div>
+                )}
+              </Form.Item>
+              <Form.Item
+                label="Soal ulangan dari angka sebelumnya"
+                validateStatus={status('review.count')}
+                help={
+                  err('review.count') ??
+                  (reviewMax === 0
+                    ? 'Rentang mulai dari 1, jadi tidak ada angka lebih kecil untuk diulang.'
+                    : `dari ${n} soal · diambil dari angka 1–${draft.range.min - 1}`)
+                }
+              >
+                <Space.Compact>
+                  <Button
+                    aria-label="Kurangi ulangan"
+                    icon={<MinusOutlined />}
+                    disabled={draft.review.count <= 0}
+                    onClick={() => edit({ review: { ...draft.review, count: draft.review.count - 1 } })}
+                  />
+                  <InputNumber
+                    aria-label="Soal ulangan"
+                    controls={false}
+                    min={0}
+                    max={reviewMax}
+                    value={draft.review.count}
+                    onChange={(v) => edit({ review: { ...draft.review, count: v ?? 0 } })}
+                    style={{ width: 56, textAlign: 'center' }}
+                  />
+                  <Button
+                    aria-label="Tambah ulangan"
+                    icon={<PlusOutlined />}
+                    disabled={draft.review.count >= reviewMax}
+                    onClick={() => edit({ review: { ...draft.review, count: draft.review.count + 1 } })}
+                  />
+                </Space.Compact>
+              </Form.Item>
+              <Space direction="vertical" size={12}>
+                <Space align="start">
+                  <Switch
+                    aria-label="Mudah dulu"
+                    checked={draft.easy_first}
+                    onChange={(v) => edit({ easy_first: v })}
+                  />
+                  <div>
+                    <Text strong>Mudah dulu</Text>
+                    <div>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        3 soal pertama memakai jumlah terkecil di rentang
+                      </Text>
+                    </div>
+                  </div>
+                </Space>
+                <Space align="start">
+                  <Switch
+                    aria-label="Angka yang sering salah lebih sering muncul"
+                    checked={draft.weak_weighting}
+                    onChange={(v) => edit({ weak_weighting: v })}
+                  />
+                  <div>
+                    <Text strong>Angka yang sering salah lebih sering muncul</Text>
+                    <div>
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        Dihitung per anak dari jawaban 14 hari terakhir
+                      </Text>
+                    </div>
+                  </div>
+                </Space>
+              </Space>
             </Card>
 
             <Card
@@ -515,9 +722,28 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
                   </Form.Item>
                 </Col>
               </Row>
+              <Form.Item
+                label="Percobaan sebelum jawaban ditunjukkan"
+                validateStatus={status('max_wrong_tries')}
+                help={err('max_wrong_tries')}
+              >
+                <Space>
+                  <InputNumber
+                    aria-label="Percobaan sebelum jawaban ditunjukkan"
+                    min={1}
+                    max={5}
+                    value={draft.max_wrong_tries}
+                    onChange={(v) => edit({ max_wrong_tries: v ?? 2 })}
+                  />
+                  <Text type="secondary">kali</Text>
+                </Space>
+              </Form.Item>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                ★ satu diberikan untuk setiap level yang diselesaikan. Anak terus mencoba sampai jawabannya benar.
-                Menyelesaikan level ini membuka level berikutnya.
+                {draft.answer_mode === 'pick3'
+                  ? `Nilai bawaan untuk Pilih dari 3 lebih tinggi (10 / 8), karena tebakan acak sudah benar 1 dari 3 kali. Rentang pas: ${band.lo}–${band.hi}% benar pertama.`
+                  : `Nilai bawaan untuk Papan angka: 9 / 7. Rentang pas: ${band.lo}–${band.hi}% benar pertama.`}{' '}
+                ★ satu diberikan untuk setiap level yang diselesaikan. Setelah percobaan habis, benda dihitung bersama
+                dan anak lanjut ke soal berikutnya.
               </Text>
             </Card>
 
@@ -564,7 +790,7 @@ function LevelEditor({ id, initial, reload }: EditorProps) {
         <Col xs={24} xl={9}>
           <div style={{ position: 'sticky', top: 16 }}>
             <Card>
-              <QuestionPreview levelId={id} levelNumber={meta.sort_order} draft={draft} />
+              <QuestionPreview levelId={id} levelNumber={meta.number} draft={draft} />
             </Card>
           </div>
         </Col>

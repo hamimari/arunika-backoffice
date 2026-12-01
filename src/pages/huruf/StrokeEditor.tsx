@@ -34,6 +34,9 @@ interface Props {
   onChange: (next: Tebalkan) => void;
   /** Publish errors keyed by path, e.g. `tebalkan.upper[0].path`. */
   errors: Record<string, string>;
+  /** One set of strokes (a digit), kept in `upper`: no case switch, no
+   *  "Huruf kecil wajib", errors under `tebalkan.strokes`. */
+  single?: boolean;
 }
 
 /**
@@ -42,7 +45,7 @@ interface Props {
  * lengkung"), imported from an SVG, or typed as paths; their order is the
  * order a child traces them.
  */
-export default function StrokeEditor({ upper, lower, value, onChange, errors }: Props) {
+export default function StrokeEditor({ upper, lower, value, onChange, errors, single = false }: Props) {
   const [tab, setTab] = useState<Case>('upper');
   const [tool, setTool] = useState<'line' | 'curve' | null>(null);
   const [curve, setCurve] = useState<Curve | null>(null);
@@ -139,10 +142,12 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
     setStrokes(next);
   };
 
-  const listError = errors[`tebalkan.${tab}`];
+  const errorKey = single ? 'tebalkan.strokes' : `tebalkan.${tab}`;
+  const listError = errors[errorKey];
 
   return (
     <div>
+      {!single && (
       <Segmented
         value={tab}
         onChange={(v) => {
@@ -155,6 +160,7 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
         ]}
         style={{ marginBottom: 12 }}
       />
+      )}
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) 1fr', gap: 16 }}>
         <div>
           <div
@@ -286,7 +292,7 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
           )}
           {strokes.map((s, i) => {
             const parseErr = pathError(s.path);
-            const serverErr = errors[`tebalkan.${tab}[${i}].path`];
+            const serverErr = errors[`${errorKey}[${i}].path`];
             return (
               <div
                 key={i}
@@ -386,6 +392,7 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
           >
             Tambah garis
           </Button>
+          {!single && (
           <div
             style={{
               marginTop: 12,
@@ -417,6 +424,7 @@ export default function StrokeEditor({ upper, lower, value, onChange, errors }: 
               onChange={(v) => onChange({ ...value, lower_required: v })}
             />
           </div>
+          )}
         </div>
       </div>
     </div>

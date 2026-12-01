@@ -1,12 +1,38 @@
 import { useState } from 'react';
-import { Button, Drawer, Form, Input, Select, Space, message } from 'antd';
+import { Button, Divider, Drawer, Form, Input, Segmented, Select, Space, Switch, Typography, message } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { angkaApi, type AngkaNumberContent, type AngkaNumberRow, type AngkaObjectRow } from '../../api/angka';
+import {
+  angkaApi,
+  type AngkaNumberContent,
+  type AngkaNumberRow,
+  type AngkaObjectRow,
+  type AngkaTebalkan,
+  type AngkaTolerance,
+} from '../../api/angka';
 import type { Asset } from '../../api/assets';
 import { errorCode, validationFields } from '../../api/huruf';
 import { useCanPublish } from '../../store/authStore';
 import AssetField from '../../components/content/AssetField';
+import StrokeEditor from '../huruf/StrokeEditor';
+import TracingGuide from '../huruf/TracingGuide';
 import { angkaFieldErrorText } from './angkaUtils';
+
+const { Text } = Typography;
+
+/** Tracing settings before any guide is drawn (the server's defaults). */
+const defaultTebalkan = (): AngkaTebalkan => ({
+  enabled: false,
+  strokes: [],
+  tolerance: 'loose',
+  mirror_ok: true,
+  enforce_direction: false,
+  min_age: 4,
+  feedback: {
+    title: 'Rapi sekali!',
+    wrong_direction: 'Hampir! Yuk mulai dari titik 1 di atas.',
+    body: 'Angka {n} sudah kamu tebalkan sendiri. Besok coba angka {next}, ya.',
+  },
+});
 
 interface Props {
   number: AngkaNumberRow | null;
@@ -21,7 +47,7 @@ export default function NumberDrawer({ number, objects, onClose }: Props) {
       title={number ? `Angka ${number.value}` : 'Angka'}
       open={!!number}
       onClose={onClose}
-      size={440}
+      size={680}
       destroyOnHidden
     >
       {number && (
@@ -77,6 +103,10 @@ function NumberForm({
   });
 
   const pickable = objects.filter((o) => o.status !== 'hidden' || o.id === draft.object_id);
+  const digit = initial.value <= 9;
+  const tb = draft.tebalkan ?? defaultTebalkan();
+  const editTb = (patch: Partial<AngkaTebalkan>) => edit({ tebalkan: { ...tb, ...patch } });
+  const err = (path: string) => (errors[path] ? ('error' as const) : undefined);
   return (
     <Form layout="vertical">
       <Form.Item label="Nama" validateStatus={errors.name ? 'error' : undefined} help={errors.name}>
@@ -100,7 +130,10 @@ function NumberForm({
       <Form.Item
         label="Benda di kartu"
         validateStatus={errors.object_id ? 'error' : undefined}
-        help={errors.object_id ?? `Kartu menampilkan ${initial.value} benda ini.`}
+        help={
+          errors.object_id ??
+          (initial.value === 0 ? 'Angka 0 tidak menampilkan benda; boleh dikosongkan.' : `Kartu menampilkan ${initial.value} benda ini.`)
+        }
       >
         <Select
           aria-label="Benda di kartu"
@@ -115,6 +148,142 @@ function NumberForm({
           }))}
         />
       </Form.Item>
+      {digit && (
+        <>
+          <Divider titlePlacement="start">Tebalkan</Divider>
+          <Space align="start" style={{ marginBottom: 12 }}>
+            <Switch
+              aria-label="Aktifkan tebalkan"
+              checked={tb.enabled}
+              onChange={(v) => editTb({ enabled: v })}
+            />
+            <div>
+              <Text strong>Aktifkan untuk angka ini</Text>
+              <div>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Garis panduan pada grid 300 × 300. Urutan garis menentukan nomor titik di aplikasi.
+                  {initial.value === 0 && ' Angka 10 ditebalkan sebagai 1 lalu 0, jadi butuh keduanya.'}
+                </Text>
+              </div>
+              {errors['tebalkan.enabled'] && <Text type="danger">{errors['tebalkan.enabled']}</Text>}
+            </div>
+          </Space>
+          <StrokeEditor
+            single
+            upper={String(initial.value)}
+            lower=""
+            value={{ grid: 300, lower_required: false, upper: tb.strokes, lower: [] }}
+            onChange={(v) => editTb({ strokes: v.upper })}
+            errors={errors}
+          />
+          <Form.Item
+            label="Toleransi garis"
+            extra="Seberapa jauh jari boleh keluar jalur sebelum dibimbing ulang."
+            validateStatus={err('tebalkan.tolerance')}
+            help={errors['tebalkan.tolerance']}
+            style={{ marginTop: 16 }}
+          >
+            <Segmented
+              aria-label="Toleransi garis"
+              value={tb.tolerance}
+              onChange={(v) => editTb({ tolerance: v as AngkaTolerance })}
+              options={[
+                { label: 'Longgar', value: 'loose' },
+                { label: 'Sedang', value: 'medium' },
+                { label: 'Ketat', value: 'strict' },
+              ]}
+            />
+          </Form.Item>
+          <Space direction="vertical" size={12} style={{ display: 'flex', marginBottom: 16 }}>
+            <Space align="start">
+              <Switch
+                aria-label="Tulisan cermin diterima"
+                checked={tb.mirror_ok}
+                onChange={(v) => editTb({ mirror_ok: v })}
+              />
+              <div>
+                <Text strong>Tulisan cermin diterima</Text>
+                <div>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Angka terbalik wajar di usia 4–5 tahun. Kalau menyala, anak tidak pernah melihat “salah”.
+                  </Text>
+                </div>
+              </div>
+            </Space>
+            <Space align="start">
+              <Switch
+                aria-label="Wajib ikut arah"
+                checked={tb.enforce_direction}
+                onChange={(v) => editTb({ enforce_direction: v })}
+              />
+              <div>
+                <Text strong>Wajib ikut arah</Text>
+                <div>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Kalau mati, anak boleh mulai dari ujung mana saja dan hanya dibimbing lewat petunjuk.
+                  </Text>
+                </div>
+              </div>
+            </Space>
+          </Space>
+          <Form.Item
+            label="Usia minimum"
+            extra="Di bawah usia ini tab Tebalkan disembunyikan, kecuali orang tua menyalakannya."
+            validateStatus={err('tebalkan.min_age')}
+            help={errors['tebalkan.min_age']}
+          >
+            <Select
+              aria-label="Usia minimum"
+              value={tb.min_age}
+              onChange={(v) => editTb({ min_age: v })}
+              options={[3, 4, 5].map((a) => ({ value: a, label: `${a} tahun` }))}
+              style={{ width: 140 }}
+            />
+          </Form.Item>
+          <Form.Item
+            label="Judul saat selesai"
+            validateStatus={err('tebalkan.feedback.title')}
+            help={errors['tebalkan.feedback.title']}
+          >
+            <Input
+              aria-label="Judul saat selesai"
+              value={tb.feedback.title}
+              onChange={(e) => editTb({ feedback: { ...tb.feedback, title: e.target.value } })}
+            />
+          </Form.Item>
+          <Form.Item
+            label="Kalimat saat arah terbalik"
+            validateStatus={err('tebalkan.feedback.wrong_direction')}
+            help={errors['tebalkan.feedback.wrong_direction']}
+          >
+            <Input
+              aria-label="Kalimat saat arah terbalik"
+              value={tb.feedback.wrong_direction}
+              onChange={(e) => editTb({ feedback: { ...tb.feedback, wrong_direction: e.target.value } })}
+            />
+          </Form.Item>
+          <Form.Item
+            label="Kalimat di badan pop-up"
+            validateStatus={err('tebalkan.feedback.body')}
+            help={errors['tebalkan.feedback.body'] ?? '{n} dan {next} diganti otomatis. Tidak ada bintang untuk tebalkan.'}
+          >
+            <Input.TextArea
+              aria-label="Kalimat di badan pop-up"
+              autoSize={{ minRows: 2 }}
+              value={tb.feedback.body}
+              onChange={(e) => editTb({ feedback: { ...tb.feedback, body: e.target.value } })}
+            />
+          </Form.Item>
+          {tb.strokes.length > 0 && (
+            <div style={{ maxWidth: 220, marginBottom: 16 }} aria-label="Pratinjau tebalkan">
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Pratinjau di aplikasi
+              </Text>
+              <TracingGuide strokes={tb.strokes} />
+            </div>
+          )}
+        </>
+      )}
       <Space>
         <Button loading={save.isPending && !save.variables} onClick={() => save.mutate(false)}>
           Simpan draft

@@ -39,14 +39,29 @@ export interface AngkaObjectDraft extends AngkaObjectRow {
   assets: Record<string, Asset>;
 }
 
+export type AngkaTolerance = 'loose' | 'medium' | 'strict';
+
+/** A digit's tracing guide (0–9). Never scored. */
+export interface AngkaTebalkan {
+  enabled: boolean;
+  strokes: { order: number; label: string; path: string }[];
+  tolerance: AngkaTolerance;
+  mirror_ok: boolean;
+  enforce_direction: boolean;
+  min_age: number;
+  /** {n} and {next} become the digit and the next one. */
+  feedback: { title: string; wrong_direction: string; body: string };
+}
+
 export interface AngkaNumberContent {
   name: string;
   audio_asset_id: string | null;
   audio_url?: string;
   object_id: string | null;
+  tebalkan?: AngkaTebalkan;
 }
 
-/** One Kenal Angka number (1–20), with its draft: the tab edits inline. */
+/** One Kenal Angka number (0–20), with its draft: the tab edits inline. */
 export interface AngkaNumberRow extends AdminStatus {
   value: number;
   name: string;
@@ -55,20 +70,43 @@ export interface AngkaNumberRow extends AdminStatus {
   object_name: string;
   object_image_url: string;
   is_free: boolean;
+  tracing_enabled: boolean;
+  stroke_count: number;
   draft: AngkaNumberContent;
   draft_rev: number;
   assets: Record<string, Asset>;
 }
 
-export type AngkaLayout = 'scatter' | 'rows';
+export type AngkaLayout = 'row' | 'dice' | 'two_rows' | 'scatter' | 'circle' | 'ten_frame' | 'mixed';
+export type AngkaAnswerMode = 'pick3' | 'pad';
+
+/** Recommended age groups for levels; 6 means "6 and up". */
+export const ANGKA_AGES = [3, 4, 5, 6] as const;
+
+/** One way a level differs from the level before it. */
+export type AngkaLevelChange =
+  | { field: 'range'; from: { min: number; max: number }; to: { min: number; max: number } }
+  | { field: 'layout'; from: AngkaLayout; to: AngkaLayout }
+  | { field: 'answer_mode'; from: AngkaAnswerMode; to: AngkaAnswerMode }
+  | { field: 'distractors'; from: boolean; to: boolean };
 
 export interface AngkaLevelContent {
   name: string;
-  prerequisite_id: string | null;
+  /** Recommended age group, 3–6. */
+  age: number;
   range: { min: number; max: number };
   question_count: number;
+  answer_mode: AngkaAnswerMode;
   object_ids: string[];
   layout: AngkaLayout;
+  /** Uncounted objects mixed into questions (Campur only). */
+  distractors: { enabled: boolean; min: number; max: number; object_ids: string[] };
+  /** Questions below the level's range; min/max are filled by the server. */
+  review: { count: number; min: number; max: number };
+  easy_first: boolean;
+  weak_weighting: boolean;
+  /** Wrong tries before the answer is shown. */
+  max_wrong_tries: number;
   /** First-try correct answers needed for 3 and 2 stars. */
   stars: { three: number; two: number };
   feedback: { success: string; retry: string; hint: string };
@@ -76,17 +114,29 @@ export interface AngkaLevelContent {
 
 export interface AngkaLevelRow extends AdminStatus {
   id: string;
+  /** 1-based place in the ladder (age, then order). */
+  number: number;
   name: string;
-  sort_order: number;
+  age: number;
+  /** Plays without Akses Premium; set with levels.setFree, not versioned. */
   is_free: boolean;
+  sort_order: number;
   version: number | null;
   range: { min: number; max: number };
   question_count: number;
+  answer_mode: AngkaAnswerMode;
+  layout: AngkaLayout;
+  distractors: { enabled: boolean; min: number; max: number; object_ids: string[] };
+  review_count: number;
   object_names: string[];
   stars: { three: number; two: number };
-  prerequisite_id: string | null;
-  prerequisite_sort_order: number | null;
-  prerequisite_name: string;
+  /** What differs from the previous row. */
+  changes: AngkaLevelChange[];
+  after_number: number | null;
+  after_name: string;
+  /** First-try % over 14 days; null below 20 answers. */
+  accuracy: number | null;
+  answers: number;
 }
 
 export interface AngkaLevelDraft extends AngkaLevelRow {
@@ -104,17 +154,28 @@ export interface AngkaObjectView {
   hidden: boolean;
 }
 
-/** One generated question: pictures centred at points in a 320 × 180 box. */
+type Point = { x: number; y: number };
+
+/** One generated question: pictures centred at points in the area box. */
 export interface AngkaPreviewQuestion {
   count: number;
   size: number;
   layout: AngkaLayout;
-  points: { x: number; y: number }[];
+  points: Point[];
   object: AngkaObjectView | null;
+  distractor: AngkaObjectView | null;
+  distractor_points: Point[];
+  /** Ten-frame cell centres to draw empty. */
+  cells: Point[];
+  review: boolean;
+  /** The three answers on Pilih dari 3 levels. */
+  options: number[] | null;
 }
 
 export interface AngkaPreview {
   seed: number;
+  area_width: number;
+  area_height: number;
   questions: AngkaPreviewQuestion[];
   count_audio: Record<string, string>;
 }
@@ -147,7 +208,9 @@ export const angkaApi = {
   },
   levels: {
     list: (): Promise<AngkaLevelRow[]> => api.get('/admin/angka/levels').then(data<AngkaLevelRow[]>),
-    create: (): Promise<AngkaLevelDraft> => api.post('/admin/angka/levels').then(data<AngkaLevelDraft>),
+    /** A new draft at the end of an [age] group (default: the oldest with levels). */
+    create: (age?: number): Promise<AngkaLevelDraft> =>
+      api.post('/admin/angka/levels', age ? { age } : {}).then(data<AngkaLevelDraft>),
     getDraft: (id: string): Promise<AngkaLevelDraft> =>
       api.get(`/admin/angka/levels/${id}/draft`).then(data<AngkaLevelDraft>),
     saveDraft: (id: string, draft: AngkaLevelContent, draftRev: number): Promise<AngkaLevelDraft> =>

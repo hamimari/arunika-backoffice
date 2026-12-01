@@ -47,11 +47,15 @@ function renderAt(path: string) {
 
 const status = { updated_by: 'tim@arunika.id', updated_at: '2026-09-30T04:05:00Z' };
 
+const names = ['Hitung 1 sampai 5', 'Hitung 1 sampai 10', 'Hitung 11 sampai 20'];
+
 const level = (n: number, over: Partial<AngkaLevelRow> = {}): AngkaLevelRow => ({
   id: `l${n}`,
-  name: ['Hitung 1 sampai 5', 'Hitung 1 sampai 10', 'Hitung 11 sampai 20'][n - 1],
-  sort_order: n,
+  number: n,
+  name: names[n - 1],
+  age: [4, 5, 6][n - 1],
   is_free: n === 1,
+  sort_order: n,
   status: 'published',
   has_unpublished_changes: false,
   version: 1,
@@ -61,11 +65,27 @@ const level = (n: number, over: Partial<AngkaLevelRow> = {}): AngkaLevelRow => (
     { min: 11, max: 20 },
   ][n - 1],
   question_count: 10,
+  answer_mode: n === 1 ? 'pick3' : 'pad',
+  layout: (['row', 'mixed', 'ten_frame'] as const)[n - 1],
+  distractors: { enabled: n === 2, min: 3, max: 4, object_ids: [] },
+  review_count: n === 3 ? 2 : 0,
   object_names: ['Apel', 'Bola'],
   stars: { three: 9, two: 7 },
-  prerequisite_id: n > 1 ? `l${n - 1}` : null,
-  prerequisite_sort_order: n > 1 ? n - 1 : null,
-  prerequisite_name: '',
+  changes:
+    n === 1
+      ? []
+      : n === 2
+        ? [
+            { field: 'range', from: { min: 1, max: 5 }, to: { min: 1, max: 10 } },
+            { field: 'layout', from: 'row', to: 'mixed' },
+            { field: 'answer_mode', from: 'pick3', to: 'pad' },
+            { field: 'distractors', from: false, to: true },
+          ]
+        : [{ field: 'range', from: { min: 1, max: 10 }, to: { min: 11, max: 20 } }],
+  after_number: n > 1 ? n - 1 : null,
+  after_name: n > 1 ? names[n - 2] : '',
+  accuracy: [94, 52, null][n - 1],
+  answers: [40, 30, 0][n - 1],
   ...status,
   ...over,
 });
@@ -104,10 +124,29 @@ const number = (value: number, over: Partial<AngkaNumberRow> = {}): AngkaNumberR
   object_id: value <= 3 ? 'Apel' : null,
   object_name: value <= 3 ? 'Apel' : '',
   object_image_url: '',
-  is_free: value <= 5,
+  is_free: value >= 1 && value <= 5,
+  tracing_enabled: value === 3,
+  stroke_count: value === 3 ? 1 : 0,
   status: value <= 3 ? 'published' : 'draft',
   has_unpublished_changes: value > 3,
-  draft: { name: 'x', audio_asset_id: null, object_id: null },
+  draft: {
+    name: 'x',
+    audio_asset_id: null,
+    object_id: null,
+    ...(value <= 9
+      ? {
+          tebalkan: {
+            enabled: value === 3,
+            strokes: value === 3 ? [{ order: 1, label: 'Garis 1', path: 'M60 60 L240 60' }] : [],
+            tolerance: 'loose' as const,
+            mirror_ok: true,
+            enforce_direction: false,
+            min_age: 4,
+            feedback: { title: 'Rapi sekali!', wrong_direction: 'Hampir!', body: 'Angka {n} rapi.' },
+          },
+        }
+      : {}),
+  },
   draft_rev: 1,
   assets: {},
   ...status,
@@ -127,11 +166,17 @@ const levelDraft = (over: Partial<AngkaLevelDraft> = {}): AngkaLevelDraft => ({
   draft_rev: 5,
   draft: {
     name: 'Hitung 1 sampai 10',
-    prerequisite_id: 'l1',
+    age: 5,
     range: { min: 1, max: 10 },
     question_count: 10,
+    answer_mode: 'pad',
     object_ids: ['Apel', 'Bola'],
     layout: 'scatter',
+    distractors: { enabled: false, min: 2, max: 3, object_ids: [] },
+    review: { count: 0, min: 0, max: 0 },
+    easy_first: true,
+    weak_weighting: true,
+    max_wrong_tries: 2,
     stars: { three: 9, two: 7 },
     feedback: {
       success: 'Hebat! Benar!',
@@ -144,17 +189,24 @@ const levelDraft = (over: Partial<AngkaLevelDraft> = {}): AngkaLevelDraft => ({
 
 const preview = {
   seed: 7,
+  area_width: 320,
+  area_height: 240,
   count_audio: {},
   questions: [
     {
       count: 3,
       size: 52,
-      layout: 'rows',
+      layout: 'row',
       points: [
         { x: 96, y: 90 },
         { x: 160, y: 90 },
         { x: 224, y: 90 },
       ],
+      distractor: null,
+      distractor_points: [],
+      cells: [],
+      review: false,
+      options: null,
       object: {
         id: 'Apel',
         name: 'apel',
@@ -167,8 +219,13 @@ const preview = {
     {
       count: 5,
       size: 52,
-      layout: 'rows',
+      layout: 'row',
       points: [],
+      distractor: null,
+      distractor_points: [],
+      cells: [],
+      review: false,
+      options: null,
       object: {
         id: 'Bola',
         name: 'bola',
@@ -211,23 +268,46 @@ describe('helpers', () => {
 });
 
 describe('AngkaPage', () => {
-  it('lists levels with range, stars, status and the free level', async () => {
+  it('groups levels by age with layout, answer method, changes and accuracy flags', async () => {
     mockLists();
     renderAt('/angka');
     expect(await screen.findByText('Hitung 1 sampai 10')).toBeInTheDocument();
-    expect(screen.getByText('Level Hitung Benda · 3')).toBeInTheDocument();
+    expect(screen.getByText(/Level · 2 \/ 3/)).toBeInTheDocument();
+    expect(screen.getByText('1 level gratis')).toBeInTheDocument();
     expect(screen.getByText('Pustaka benda · 5')).toBeInTheDocument();
     expect(screen.getByText('Kenal Angka · 3')).toBeInTheDocument();
-    expect(screen.getByText('Tanpa syarat')).toBeInTheDocument();
-    expect(screen.getByText('Setelah Level 2')).toBeInTheDocument();
-    expect(screen.getByText('11–20')).toBeInTheDocument();
-    expect(screen.getAllByText('Gratis').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('★★★ ≥ 9')).toHaveLength(3);
-    expect(screen.getByText('v2')).toBeInTheDocument();
+    expect(screen.getByText('Usia 6 tahun ke atas')).toBeInTheDocument();
+    expect(screen.getByText('rentang 11–20 · 1 level · 0 gratis')).toBeInTheDocument();
+    expect(screen.queryByText(/Tahap/)).not.toBeInTheDocument();
+    expect(screen.getByText('Level pertama')).toBeInTheDocument();
+    expect(screen.getByText('Susunan: Baris → Campur')).toBeInTheDocument();
+    expect(screen.getByText('Lebih dari satu perubahan')).toBeInTheDocument();
+    expect(screen.getByText('Rentang: 1–10 → 11–20')).toBeInTheDocument();
+    expect(screen.getByText('Pilih dari 3')).toBeInTheDocument();
+    expect(screen.getAllByText('Papan angka')).toHaveLength(2);
+    expect(screen.getByText('Kotak sepuluh')).toBeInTheDocument();
+    expect(screen.getByText('3–4')).toBeInTheDocument();
+    expect(screen.getByText('2 soal')).toBeInTheDocument();
+    // 94% on Pilih dari 3 is above 70–90; 52% on the pad is below 60–85.
+    expect(screen.getByText('mudah')).toBeInTheDocument();
+    expect(screen.getByText('sulit')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Gratis Hitung 1 sampai 5' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Gratis Hitung 1 sampai 10' })).not.toBeChecked();
     expect(screen.getAllByText('Draft').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Soal dibuat otomatis/)).toBeInTheDocument();
-    // The object library summary.
+    expect(screen.getByText(/Atur Gratis atau Berbayar per level/)).toBeInTheDocument();
     expect(screen.getAllByText('Dipakai di 2 level').length).toBeGreaterThan(0);
+  });
+
+  it('switches a level between Gratis and Berbayar', async () => {
+    mockLists();
+    mock.onPost('/admin/angka/levels/l2/set-free').reply(204);
+    const user = userEvent.setup();
+    renderAt('/angka');
+    await screen.findByText('Hitung 1 sampai 10');
+    expect(screen.queryByRole('button', { name: 'Atur tahap' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Gratis Hitung 1 sampai 10' }));
+    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    expect(mock.history.post[0].url).toBe('/admin/angka/levels/l2/set-free');
   });
 
   it('keeps the tab in the URL', async () => {
@@ -260,18 +340,7 @@ describe('AngkaPage', () => {
     await user.click(await screen.findByText('Hapus'));
     await screen.findAllByText('Hapus Hitung 11 sampai 20?');
     await user.click(screen.getAllByRole('button', { name: 'Hapus' }).at(-1)!);
-    expect(await screen.findByText(/menjadi syarat level lain/)).toBeInTheDocument();
-  });
-
-  it('turns a level free from its menu', async () => {
-    mockLists();
-    mock.onPost('/admin/angka/levels/l2/set-free').reply(204);
-    const user = userEvent.setup();
-    renderAt('/angka');
-    await screen.findByText('Hitung 1 sampai 10');
-    await user.click(screen.getByRole('button', { name: 'Aksi lain Hitung 1 sampai 10' }));
-    await user.click(await screen.findByText('Jadikan gratis'));
-    await waitFor(() => expect(mock.history.post.map((r) => r.url)).toContain('/admin/angka/levels/l2/set-free'));
+    expect(await screen.findByText(/sudah pernah terbit, jadi tidak bisa dihapus/)).toBeInTheDocument();
   });
 
   it('disables publisher-only level actions for editors', async () => {
@@ -328,6 +397,60 @@ describe('AngkaPage', () => {
       audio_asset_id: null,
       audio_url: 'https://media.haloarunika.com/angka/4.mp3',
     });
+  });
+});
+
+describe('Tebalkan angka', () => {
+  it('shows tracing per digit in the list', async () => {
+    mockLists();
+    renderAt('/angka?tab=numbers');
+    expect(await screen.findByText('1 garis')).toBeInTheDocument();
+    expect(screen.getAllByText('Mati').length).toBeGreaterThan(0);
+  });
+
+  it('edits a digit\'s tracing and saves it with the number', async () => {
+    mockLists();
+    mock
+      .onPut('/admin/angka/numbers/4/draft')
+      .reply((cfg) => [200, { data: { ...number(4), draft_rev: 2, draft: JSON.parse(cfg.data).draft } }]);
+    const user = userEvent.setup();
+    renderAt('/angka?tab=numbers');
+    await screen.findByText('tujuh');
+    const row = screen.getByText('empat').closest('tr')!;
+    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    const on = await screen.findByRole('switch', { name: 'Aktifkan tebalkan' });
+    expect(screen.queryByText(/Huruf besar/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Huruf kecil wajib')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Tulisan cermin diterima' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Wajib ikut arah' })).not.toBeChecked();
+    await user.click(on);
+    await user.click(screen.getByRole('button', { name: /Tambah garis/ }));
+    await user.click(screen.getByRole('switch', { name: 'Wajib ikut arah' }));
+    fireEvent.change(screen.getByLabelText('Judul saat selesai'), { target: { value: 'Hebat!' } });
+    await user.click(screen.getByRole('button', { name: 'Simpan draft' }));
+    await waitFor(() => expect(mock.history.put).toHaveLength(1));
+    const tb = JSON.parse(mock.history.put[0].data as string).draft.tebalkan;
+    expect(tb).toMatchObject({ enabled: true, enforce_direction: true, mirror_ok: true, tolerance: 'loose' });
+    expect(tb.strokes).toHaveLength(1);
+    expect(tb.feedback.title).toBe('Hebat!');
+  });
+
+  it('shows no tracing for numbers above 9', async () => {
+    mockLists();
+    mock.onGet('/admin/angka/numbers').reply(200, { data: [number(12)] });
+    const user = userEvent.setup();
+    renderAt('/angka?tab=numbers');
+    const row = (await screen.findByText('n12')).closest('tr')!;
+    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await screen.findByLabelText('Nama angka');
+    expect(screen.queryByRole('switch', { name: 'Aktifkan tebalkan' })).not.toBeInTheDocument();
+  });
+
+  it('words tracing errors', () => {
+    expect(angkaFieldErrorText({ path: 'tebalkan.enabled', code: 'DIGITS_ONLY' })).toBe(
+      'Tebalkan hanya untuk angka 0–9',
+    );
+    expect(angkaFieldErrorText({ path: 'tebalkan.strokes[0].path', code: 'INVALID_PATH' })).toMatch(/Garis tidak valid/);
   });
 });
 
@@ -409,11 +532,17 @@ describe('AngkaLevelEditorPage', () => {
     expect(await screen.findByLabelText('Nama level')).toHaveValue('Hitung 1 sampai 10');
     expect(screen.getByText('Ada perubahan belum terbit')).toBeInTheDocument();
     expect(screen.getByText(/Versi terbit: v1/)).toBeInTheDocument();
-    expect(await screen.findByText(/Level gratis saat ini: Level 1\. Boleh lebih dari satu level yang gratis\./)).toBeInTheDocument();
+    expect(screen.getByText(/diatur di kolom Akses/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Usia disarankan')).toBeInTheDocument();
+    expect(screen.getByLabelText('Terbuka setelah')).toHaveTextContent('Level 1 · Hitung 1 sampai 5');
+    expect(screen.getByRole('radio', { name: /Papan angka/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: 'Mudah dulu' })).toBeChecked();
+    expect(screen.getByLabelText('Percobaan sebelum jawaban ditunjukkan')).toHaveValue('2');
     expect(screen.getByText(/Satu benda per soal, dipilih acak. 2 benda dipilih./)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Apel/, pressed: true })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Apel/, pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ikan/, pressed: false })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tersebar', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Tersebar' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getAllByRole('radio', { name: /^(Baris|Dadu|Dua baris|Tersebar|Melingkar|Kotak sepuluh|Campur)$/ })).toHaveLength(7);
     expect(screen.getAllByText('dari 10 soal')).toHaveLength(2);
     expect(screen.getByText('{benda} diganti otomatis dengan nama benda di soal.')).toBeInTheDocument();
 
@@ -537,15 +666,77 @@ describe('AngkaLevelEditorPage', () => {
     await waitFor(() => expect(mock.history.post.map((r) => r.url)).toContain('/admin/angka/levels/l2/publish'));
   });
 
-  it('turns the free level on', async () => {
+  it('switching to Pilih dari 3 moves the stars to its defaults and the preview to three buttons', async () => {
     mockEditor();
-    mock.onPost('/admin/angka/levels/l2/set-free').reply(204);
     const user = userEvent.setup();
     renderAt('/angka/levels/l2');
-    const free = await screen.findByRole('switch', { name: 'Gratis untuk semua' });
-    expect(free).not.toBeChecked();
-    await user.click(free);
-    await waitFor(() => expect(mock.history.post.map((r) => r.url)).toContain('/admin/angka/levels/l2/set-free'));
+    await screen.findByText('Ada berapa apel?');
+    await user.click(screen.getByRole('radio', { name: /Pilih dari 3 angka/ }));
+    expect(screen.getByLabelText('Tiga bintang jika benar minimal')).toHaveValue('10');
+    expect(screen.getByLabelText('Dua bintang jika benar minimal')).toHaveValue('8');
+    expect(screen.getByText(/Rentang pas: 70–90% benar pertama/)).toBeInTheDocument();
+  });
+
+  it('Campur turns distractors on and offers objects that are not counted', async () => {
+    mockEditor();
+    const user = userEvent.setup();
+    renderAt('/angka/levels/l2');
+    await screen.findByLabelText('Nama level');
+    expect(screen.getByRole('switch', { name: 'Benda pengecoh' })).not.toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Campur' }));
+    expect(screen.getByRole('switch', { name: 'Benda pengecoh' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Pengecoh Ikan/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pengecoh Apel/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Pengecoh Ikan/ }));
+    expect(screen.getByRole('button', { name: /Pengecoh Ikan/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('warns when the layout cannot show the range', async () => {
+    mockEditor();
+    const user = userEvent.setup();
+    renderAt('/angka/levels/l2');
+    await screen.findByLabelText('Nama level');
+    await user.click(screen.getByRole('radio', { name: 'Dadu' }));
+    expect(screen.getByText('Susunan ini maksimal 6 benda; jumlah paling banyak sekarang 10.')).toBeInTheDocument();
+  });
+
+  it('offers review questions when the range starts above 1', async () => {
+    mockEditor({ draft: { ...levelDraft().draft, range: { min: 6, max: 10 } } });
+    renderAt('/angka/levels/l2');
+    await screen.findByLabelText('Nama level');
+    expect(await screen.findByText(/diambil dari angka 1–5/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah ulangan' }));
+    expect(screen.getByLabelText('Soal ulangan')).toHaveValue('1');
+  });
+
+  it('previews Pilih dari 3, ten-frame cells and distractors', async () => {
+    mockLists();
+    mock.onGet('/admin/angka/levels/l2/draft').reply(200, { data: levelDraft() });
+    mock.onPost('/admin/angka/levels/l2/preview').reply(200, {
+      data: {
+        ...preview,
+        questions: [
+          {
+            ...preview.questions[0],
+            layout: 'ten_frame',
+            cells: Array.from({ length: 20 }, (_, i) => ({ x: i * 10, y: 50 })),
+            distractor: { ...preview.questions[0].object, id: 'p', name: 'pisang' },
+            distractor_points: [{ x: 40, y: 40 }],
+            options: [2, 3, 4],
+          },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    renderAt('/angka/levels/l2');
+    await screen.findByText('Ada berapa apel?');
+    expect(screen.getAllByTestId('preview-cell')).toHaveLength(20);
+    expect(screen.queryByRole('button', { name: 'Periksa' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Angka 2' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Hampir benar!');
+    expect(screen.getByRole('button', { name: 'Angka 2, sudah dicoba' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Angka 3' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Hebat! Benar!');
   });
 
   it('disables publisher-only controls for editors', async () => {
@@ -556,7 +747,6 @@ describe('AngkaLevelEditorPage', () => {
     const header = screen.getAllByRole('button', { name: /Terbitkan/ }).find((b) => b.closest('.ant-modal') === null);
     expect(header).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Tampil di aplikasi' })).toBeDisabled();
-    expect(screen.getByRole('switch', { name: 'Gratis untuk semua' })).toBeDisabled();
     expect(screen.getByLabelText('Nama level')).toBeEnabled();
   });
 });

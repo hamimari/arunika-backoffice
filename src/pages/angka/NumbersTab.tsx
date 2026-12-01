@@ -19,7 +19,7 @@ interface Props {
   loading: boolean;
 }
 
-/** "Kenal Angka": numbers 1–20 with their audio, object, free flag and
+/** "Kenal Angka": numbers 0–20 with their audio, object, free flag and
  *  visibility. "Tampil di aplikasi" publishes, hides or unhides. */
 export default function NumbersTab({ numbers, objects, loading }: Props) {
   const canPublish = useCanPublish();
@@ -105,6 +105,19 @@ export default function NumbersTab({ numbers, objects, loading }: Props) {
           </span>
         ) : (
           <Text type="secondary">—</Text>
+        ),
+    },
+    {
+      title: 'Tebalkan',
+      key: 'tracing',
+      width: 100,
+      render: (_: unknown, n: AngkaNumberRow) =>
+        n.value > 9 ? (
+          <Text type="secondary">—</Text>
+        ) : n.tracing_enabled ? (
+          `${n.stroke_count} garis`
+        ) : (
+          <Text type="secondary">Mati</Text>
         ),
     },
     {

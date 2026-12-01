@@ -1,4 +1,4 @@
-import { Button, Tabs, Typography, message } from 'antd';
+import { Button, Space, Tabs, Typography, message } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -22,12 +22,14 @@ export default function AngkaPage() {
   const tab: TabKey = raw && TABS.includes(raw) ? raw : 'levels';
 
   const levels = useQuery({ queryKey: ['angka-levels'], queryFn: angkaApi.levels.list });
+  const published = (levels.data ?? []).filter((l) => l.status === 'published').length;
+  const free = (levels.data ?? []).filter((l) => l.is_free).length;
   const objects = useQuery({ queryKey: ['angka-objects'], queryFn: angkaApi.objects.list });
   const numbers = useQuery({ queryKey: ['angka-numbers'], queryFn: angkaApi.numbers.list });
   const shownNumbers = (numbers.data ?? []).filter((n) => n.status === 'published').length;
 
   const create = useMutation({
-    mutationFn: angkaApi.levels.create,
+    mutationFn: () => angkaApi.levels.create(),
     onSuccess: (level) => {
       queryClient.invalidateQueries({ queryKey: ['angka-levels'] });
       navigate(`/angka/levels/${level.id}`);
@@ -44,13 +46,16 @@ export default function AngkaPage() {
           <Text type="secondary">Konten Belajar / Angka</Text>
           <h2 style={{ margin: '4px 0' }}>Belajar Angka</h2>
           <Paragraph type="secondary">
-            Atur level Hitung Benda, pustaka benda, dan kartu Kenal Angka yang tampil di aplikasi.
+            Hitung Benda adalah satu urutan level, dikelompokkan menurut usia yang disarankan. Tiap level sebaiknya
+            menambah satu hal baru: rentang, susunan, cara menjawab, atau benda pengecoh.
           </Paragraph>
         </div>
         {tab === 'levels' && (
-          <Button type="primary" icon={<PlusOutlined />} loading={create.isPending} onClick={() => create.mutate()}>
-            Tambah level
-          </Button>
+          <Space>
+            <Button type="primary" icon={<PlusOutlined />} loading={create.isPending} onClick={() => create.mutate()}>
+              Tambah level
+            </Button>
+          </Space>
         )}
       </div>
       <Tabs
@@ -59,7 +64,12 @@ export default function AngkaPage() {
         items={[
           {
             key: 'levels',
-            label: `Level Hitung Benda · ${levels.data?.length ?? 0}`,
+            label: (
+              <span>
+                Level · {published} / {levels.data?.length ?? 0} ·{' '}
+                <span style={{ color: free === 0 ? '#D46B08' : undefined }}>{free} level gratis</span>
+              </span>
+            ),
             children: (
               <LevelsTab
                 levels={levels.data ?? []}

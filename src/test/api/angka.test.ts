@@ -9,11 +9,17 @@ afterEach(() => mock.reset());
 
 const level: AngkaLevelContent = {
   name: 'Hitung 1 sampai 10',
-  prerequisite_id: null,
+  age: 5,
   range: { min: 1, max: 10 },
   question_count: 10,
+  answer_mode: 'pad',
   object_ids: ['apel'],
   layout: 'scatter',
+  distractors: { enabled: false, min: 0, max: 0, object_ids: [] },
+  review: { count: 0, min: 0, max: 0 },
+  easy_first: true,
+  weak_weighting: true,
+  max_wrong_tries: 2,
   stars: { three: 9, two: 7 },
   feedback: { success: 'Hebat! Benar!', retry: 'Hampir benar!', hint: 'Sentuh {benda}' },
 };
@@ -86,6 +92,8 @@ describe('angkaApi', () => {
 
     expect(await angkaApi.levels.list()).toEqual([]);
     expect(await angkaApi.levels.create()).toEqual({ id: 'l' });
+    expect(await angkaApi.levels.create(4)).toEqual({ id: 'l' });
+    expect(JSON.parse(mock.history.post.at(-1)!.data as string)).toEqual({ age: 4 });
     expect((await angkaApi.levels.getDraft('l')).draft_rev).toBe(1);
     expect(await angkaApi.levels.saveDraft('l', level, 1)).toEqual({ draft: level, draft_rev: 1 });
     expect(await angkaApi.levels.preview('l', level, 42)).toEqual({ seed: 42 });
@@ -96,6 +104,10 @@ describe('angkaApi', () => {
     await angkaApi.levels.unhide('l');
     await angkaApi.levels.setFree('l');
     await angkaApi.levels.unsetFree('l');
+    expect(mock.history.post.slice(-2).map((c) => c.url)).toEqual([
+      '/admin/angka/levels/l/set-free',
+      '/admin/angka/levels/l/unset-free',
+    ]);
     await angkaApi.levels.reorder(['l']);
     await angkaApi.levels.remove('l');
     expect(JSON.parse(mock.history.put.at(-1)!.data)).toEqual({ ids: ['l'] });

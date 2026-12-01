@@ -8,9 +8,16 @@ import { ANGKA_BLUE, RUST, randomSeed } from './angkaUtils';
 
 const { Text } = Typography;
 
-/** The generator's logical picture area. */
+/** The generator's logical picture area (the server also sends it). */
 const AREA_W = 320;
-const AREA_H = 180;
+const AREA_H = 240;
+const CELL = 40;
+const AREA_BG: Record<string, string> = {
+  two_rows: '#EAF2FB',
+  circle: '#E6F4F1',
+  ten_frame: '#F6EEE3',
+  mixed: '#FFF6DA',
+};
 /** Width of the phone's picture area in px. */
 const PANEL_W = 236;
 
@@ -107,6 +114,8 @@ export default function QuestionPreview({ levelId, levelNumber, draft, initialSe
             header={`Level ${levelNumber} · Soal ${index + 1} dari ${questions.length}`}
             progress={index / questions.length}
             draft={settled}
+            areaW={data?.area_width || AREA_W}
+            areaH={data?.area_height || AREA_H}
           />
         )}
       </div>
@@ -122,14 +131,50 @@ interface QuestionProps {
   header: string;
   progress: number;
   draft: AngkaLevelContent;
+  areaW: number;
+  areaH: number;
 }
 
-function PreviewQuestion({ q, header, progress, draft }: QuestionProps) {
+function PreviewQuestion({ q, header, progress, draft, areaW, areaH }: QuestionProps) {
   const [input, setInput] = useState('');
   const [result, setResult] = useState<'right' | 'wrong' | null>(null);
+  const [tried, setTried] = useState<number[]>([]);
   const benda = q.object?.name ?? 'benda';
-  const scale = PANEL_W / AREA_W;
+  const scale = PANEL_W / areaW;
   const side = q.size * scale;
+  const cell = CELL * scale;
+  const pick = (v: number) => {
+    if (tried.includes(v)) return;
+    if (v === q.count) setResult('right');
+    else {
+      setResult('wrong');
+      setTried((t) => [...t, v]);
+    }
+  };
+  const picture = (url: string | undefined, p: { x: number; y: number }, key: string, dim = false) =>
+    url ? (
+      <img
+        key={key}
+        src={mediaUrl(url)}
+        alt=""
+        width={side}
+        height={side}
+        style={{ position: 'absolute', left: p.x * scale - side / 2, top: p.y * scale - side / 2, opacity: dim ? 0.9 : 1 }}
+      />
+    ) : (
+      <span
+        key={key}
+        style={{
+          position: 'absolute',
+          left: p.x * scale - side / 2,
+          top: p.y * scale - side / 2,
+          width: side,
+          height: side,
+          borderRadius: '50%',
+          background: dim ? '#E6D58A' : '#F2B8A0',
+        }}
+      />
+    );
 
   const type = (d: number) => {
     setResult(null);
@@ -191,41 +236,69 @@ function PreviewQuestion({ q, header, progress, draft }: QuestionProps) {
       </div>
       <div
         data-testid="preview-pictures"
+        data-layout={q.layout}
         style={{
           position: 'relative',
           width: PANEL_W,
-          height: AREA_H * scale,
+          height: areaH * scale,
           margin: '0 auto',
-          background: '#FDEEDD',
+          background: AREA_BG[q.layout] ?? '#FDEEDD',
           borderRadius: 14,
         }}
       >
-        {q.points.map((p, i) =>
-          q.object?.image_url ? (
-            <img
-              key={i}
-              src={mediaUrl(q.object.image_url)}
-              alt=""
-              width={side}
-              height={side}
-              style={{ position: 'absolute', left: p.x * scale - side / 2, top: p.y * scale - side / 2 }}
-            />
-          ) : (
-            <span
-              key={i}
-              style={{
-                position: 'absolute',
-                left: p.x * scale - side / 2,
-                top: p.y * scale - side / 2,
-                width: side,
-                height: side,
-                borderRadius: '50%',
-                background: '#F2B8A0',
-              }}
-            />
-          ),
-        )}
+        {q.cells.map((p, i) => (
+          <span
+            key={`cell-${i}`}
+            data-testid="preview-cell"
+            style={{
+              position: 'absolute',
+              left: p.x * scale - cell / 2,
+              top: p.y * scale - cell / 2,
+              width: cell,
+              height: cell,
+              borderRadius: 4,
+              border: '1px solid #D9CDBF',
+              background: 'rgba(255,255,255,0.7)',
+            }}
+          />
+        ))}
+        {q.distractor_points.map((p, i) => picture(q.distractor?.image_url, p, `d-${i}`, true))}
+        {q.points.map((p, i) => picture(q.object?.image_url, p, `p-${i}`))}
       </div>
+      {q.review && (
+        <Text type="secondary" style={{ display: 'block', fontSize: 11, textAlign: 'center', marginTop: 4 }}>
+          Soal ulangan dari tahap sebelumnya
+        </Text>
+      )}
+      {q.options ? (
+        <div role="group" aria-label="Pilih jawaban" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, margin: '12px 0' }}>
+          {q.options.map((v) => {
+            const used = tried.includes(v);
+            return (
+              <button
+                key={v}
+                type="button"
+                aria-label={used ? `Angka ${v}, sudah dicoba` : `Angka ${v}`}
+                disabled={used}
+                onClick={() => pick(v)}
+                style={{
+                  height: 64,
+                  borderRadius: 14,
+                  border: used ? '2px dashed #D3C8BC' : 'none',
+                  borderBottom: used ? undefined : '4px solid #B9D0EA',
+                  background: used ? '#EFE9E2' : '#fff',
+                  color: used ? '#B3A79B' : ANGKA_BLUE,
+                  fontWeight: 800,
+                  fontSize: 28,
+                  cursor: used ? 'default' : 'pointer',
+                }}
+              >
+                {v}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '10px 0' }}>
         <Text strong>Jawabanmu</Text>
         <span
@@ -246,6 +319,7 @@ function PreviewQuestion({ q, header, progress, draft }: QuestionProps) {
           {input || '?'}
         </span>
       </div>
+      )}
       {result && (
         <div
           role="status"
@@ -265,12 +339,14 @@ function PreviewQuestion({ q, header, progress, draft }: QuestionProps) {
           )}
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => key(String(d), () => type(d)))}
-        {key('⌫', () => setInput((s) => s.slice(0, -1)), { bg: '#F1EBE4' })}
-        {key('0', () => type(0))}
-        {key('Periksa', check, { bg: RUST, color: '#fff', disabled: !input })}
-      </div>
+      {!q.options && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => key(String(d), () => type(d)))}
+          {key('⌫', () => setInput((s) => s.slice(0, -1)), { bg: '#F1EBE4' })}
+          {key('0', () => type(0))}
+          {key('Periksa', check, { bg: RUST, color: '#fff', disabled: !input })}
+        </div>
+      )}
     </div>
   );
 }
