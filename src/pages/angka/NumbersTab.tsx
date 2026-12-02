@@ -62,7 +62,7 @@ export default function NumbersTab({ numbers, objects, loading }: Props) {
     void audio.current.play().catch(() => undefined);
   };
 
-  const publisherOnly = canPublish ? undefined : 'Butuh peran Publisher';
+  const publisherOnly = canPublish ? undefined : 'Butuh peran Approver';
   const columns: ColumnsType<AngkaNumberRow> = [
     {
       title: 'Angka',

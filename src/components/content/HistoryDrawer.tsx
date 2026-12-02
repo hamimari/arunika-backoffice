@@ -94,7 +94,7 @@ export default function HistoryDrawer({
                               key="restore"
                               size="small"
                               disabled={!canPublish}
-                              title={canPublish ? undefined : 'Butuh peran Publisher'}
+                              title={canPublish ? undefined : 'Butuh peran Approver'}
                               onClick={() =>
                                 Modal.confirm({
                                   title: `Kembalikan ke v${v.version}?`,

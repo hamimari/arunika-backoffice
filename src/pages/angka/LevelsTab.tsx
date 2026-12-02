@@ -178,7 +178,7 @@ export default function LevelsTab({ levels, objects, loading, onManageObjects }:
               size="small"
               icon={<MoreOutlined />}
               aria-label={`Aksi lain ${l.name}`}
-              title={canPublish ? undefined : 'Butuh peran Publisher'}
+              title={canPublish ? undefined : 'Butuh peran Approver'}
             />
           </Dropdown>
         </Space>
