@@ -82,12 +82,12 @@ describe('assetsApi', () => {
 
 describe('adminsApi', () => {
   it('lists admins, changes a role and reads the audit log', async () => {
-    mock.onGet('/admin/admins').reply(200, { data: [{ id: '1', email: 'a@x', role: 'editor' }] });
-    mock.onPatch('/admin/admins/1/role').reply(200, { data: { id: '1', email: 'a@x', role: 'publisher' } });
+    mock.onGet('/admin/admins').reply(200, { data: [{ id: '1', email: 'a@x', role: 'reviewer' }] });
+    mock.onPatch('/admin/admins/1/role').reply(200, { data: { id: '1', email: 'a@x', role: 'approver' } });
     mock.onGet('/admin/audit-log').reply(200, { data: [], total: 0 });
 
     expect(await adminsApi.list()).toHaveLength(1);
-    expect((await adminsApi.setRole('1', 'publisher')).role).toBe('publisher');
+    expect((await adminsApi.setRole('1', 'approver')).role).toBe('approver');
     expect(await adminsApi.auditLog('letter', 'L')).toEqual({ data: [], total: 0 });
     expect(mock.history.get[1].params).toEqual({ entity_type: 'letter', entity_id: 'L', page: 1 });
   });
