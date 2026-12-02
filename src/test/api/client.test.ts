@@ -78,10 +78,10 @@ describe('api client — 401 handling', () => {
       attempt += 1;
       return attempt === 1 ? [401, { error: 'token expired' }] : [200, { data: [] }];
     });
-    bareAxios.onPost(REFRESH).reply(200, { access_token: 'fresh', role: 'editor' });
+    bareAxios.onPost(REFRESH).reply(200, { access_token: 'fresh', role: 'reviewer' });
 
     await api.get('/admin/huruf/letters');
-    expect(roles).toEqual(['editor']);
+    expect(roles).toEqual(['reviewer']);
     setRoleListener(null);
   });
 

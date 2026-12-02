@@ -71,4 +71,8 @@ setRoleListener((role) => useAuthStore.getState().setRole(role));
  * manage roles. Unknown (pre-role sessions) is treated as allowed — the
  * backend re-checks every publisher action against the database anyway.
  */
-export const useCanPublish = () => useAuthStore((s) => s.role !== 'editor');
+export const useCanPublish = () => useAuthStore((s) => s.role !== 'reviewer');
+
+/** Only admins manage users. Unlike publishing, an unknown role is not
+ *  treated as allowed: the page would just show errors. */
+export const useIsAdmin = () => useAuthStore((s) => s.role === 'admin');

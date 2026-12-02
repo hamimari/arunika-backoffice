@@ -26,7 +26,7 @@ import OrdersPage from './pages/orders/OrdersPage';
 import StoreProductsPage from './pages/store-products/StoreProductsPage';
 import FeatureFlagsPage from './pages/settings/FeatureFlagsPage';
 import StrikePricePage from './pages/settings/StrikePricePage';
-import RolesPage from './pages/settings/RolesPage';
+import BackofficeUsersPage from './pages/settings/BackofficeUsersPage';
 import AngkaPage from './pages/angka/AngkaPage';
 import AngkaLevelEditorPage from './pages/angka/AngkaLevelEditorPage';
 import HurufListPage from './pages/huruf/HurufListPage';
@@ -79,7 +79,8 @@ export default function App() {
             <Route path="angka/levels/:id" element={<AngkaLevelEditorPage />} />
             <Route path="huruf" element={<HurufListPage />} />
             <Route path="huruf/:id" element={<HurufEditorPage />} />
-            <Route path="settings/roles" element={<RolesPage />} />
+            <Route path="settings/users" element={<BackofficeUsersPage />} />
+            <Route path="settings/roles" element={<Navigate to="/settings/users" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

@@ -1,8 +1,8 @@
 import axios from 'axios';
 import api from './client';
 
-/** Content role: editors edit drafts and upload; publishers also publish. */
-export type AdminRole = 'editor' | 'publisher';
+/** Backoffice role: reviewers edit drafts and upload; approvers also publish; admins also manage users. */
+export type AdminRole = 'admin' | 'approver' | 'reviewer';
 
 export interface LoginResponse {
   access_token: string;

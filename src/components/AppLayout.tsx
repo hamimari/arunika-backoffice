@@ -18,7 +18,7 @@ import {
   TeamOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, useIsAdmin } from '../store/authStore';
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -56,7 +56,11 @@ const menuItems = [
   { key: '/store-products', icon: <ShoppingOutlined />, label: 'Produk toko' },
   { key: '/feature-flags', icon: <ControlOutlined />, label: 'App Features' },
   { key: '/strike-prices', icon: <PercentageOutlined />, label: 'Harga Coret' },
-  { key: '/settings/roles', icon: <TeamOutlined />, label: 'Pengaturan & peran' },
+];
+
+/** Admin-only entries, added after the shared menu. */
+const adminMenuItems = [
+  { key: '/settings/users', icon: <TeamOutlined />, label: 'Pengguna' },
 ];
 
 /** The menu entry to highlight: an editor page (/huruf/:id,
@@ -71,6 +75,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const logout = useAuthStore((s) => s.logout);
+  const isAdmin = useIsAdmin();
 
   const handleMenuClick = ({ key }: { key: string }) => {
     navigate(key);
@@ -106,7 +111,7 @@ export default function AppLayout() {
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
           defaultOpenKeys={['content', 'belajar']}
-          items={menuItems}
+          items={isAdmin ? [...menuItems, ...adminMenuItems] : menuItems}
           onClick={handleMenuClick}
         />
       </Sider>

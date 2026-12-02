@@ -3,7 +3,7 @@ import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import api from '../../api/client';
 import { renderHook } from '@testing-library/react';
-import { useAuthStore, useCanPublish } from '../../store/authStore';
+import { useAuthStore, useCanPublish, useIsAdmin } from '../../store/authStore';
 
 /**
  * The auth store decides whether ProtectedRoute lets an admin through.
@@ -111,13 +111,13 @@ describe('authStore', () => {
       access_token: 'a',
       refresh_token: 'r',
       admin_id: 'admin-1',
-      role: 'editor',
+      role: 'reviewer',
     });
     mock.onPost('/admin/auth/logout').reply(200, {});
 
     await useAuthStore.getState().login('editor@example.test', 'secret');
-    expect(useAuthStore.getState().role).toBe('editor');
-    expect(localStorage.getItem('admin_role')).toBe('editor');
+    expect(useAuthStore.getState().role).toBe('reviewer');
+    expect(localStorage.getItem('admin_role')).toBe('reviewer');
 
     await useAuthStore.getState().logout();
     expect(useAuthStore.getState().role).toBeNull();
@@ -126,38 +126,47 @@ describe('authStore', () => {
 
   it('should_restore_the_role_from_storage', () => {
     localStorage.setItem('admin_access_token', 't');
-    localStorage.setItem('admin_role', 'publisher');
+    localStorage.setItem('admin_role', 'approver');
     useAuthStore.getState().initFromStorage();
-    expect(useAuthStore.getState().role).toBe('publisher');
+    expect(useAuthStore.getState().role).toBe('approver');
     useAuthStore.getState().setRole(null);
     expect(localStorage.getItem('admin_role')).toBeNull();
   });
 
-  it('should_allow_publishing_unless_the_role_is_editor', () => {
-    useAuthStore.setState({ role: 'editor' });
+  it('should_allow_publishing_unless_the_role_is_reviewer', () => {
+    useAuthStore.setState({ role: 'reviewer' });
     expect(renderHook(() => useCanPublish()).result.current).toBe(false);
-    useAuthStore.setState({ role: 'publisher' });
+    useAuthStore.setState({ role: 'approver' });
+    expect(renderHook(() => useCanPublish()).result.current).toBe(true);
+    useAuthStore.setState({ role: 'admin' });
     expect(renderHook(() => useCanPublish()).result.current).toBe(true);
     // A session from before roles existed: the backend still decides.
     useAuthStore.setState({ role: null });
     expect(renderHook(() => useCanPublish()).result.current).toBe(true);
   });
 
+  it('should_treat_only_the_admin_role_as_admin', () => {
+    for (const [role, expected] of [['admin', true], ['approver', false], ['reviewer', false], [null, false]] as const) {
+      useAuthStore.setState({ role });
+      expect(renderHook(() => useIsAdmin()).result.current).toBe(expected);
+    }
+  });
+
   it('should_update_the_role_when_a_token_refresh_reports_one', async () => {
     localStorage.setItem('admin_access_token', 'expired');
     localStorage.setItem('admin_refresh_token', 'refresh-abc');
     localStorage.setItem('admin_id', 'admin-1');
-    useAuthStore.setState({ role: 'publisher' });
+    useAuthStore.setState({ role: 'approver' });
     let attempt = 0;
     mock.onGet('/admin/huruf/letters').reply(() => {
       attempt += 1;
       return attempt === 1 ? [401, {}] : [200, { data: [] }];
     });
-    bareAxios.onPost(/\/admin\/auth\/refresh$/).reply(200, { access_token: 'fresh', role: 'editor' });
+    bareAxios.onPost(/\/admin\/auth\/refresh$/).reply(200, { access_token: 'fresh', role: 'reviewer' });
 
     await api.get('/admin/huruf/letters');
 
-    expect(useAuthStore.getState().role).toBe('editor');
-    expect(localStorage.getItem('admin_role')).toBe('editor');
+    expect(useAuthStore.getState().role).toBe('reviewer');
+    expect(localStorage.getItem('admin_role')).toBe('reviewer');
   });
 });

@@ -122,7 +122,7 @@ function ObjectForm({ initial, onClose }: { initial: AngkaObjectDraft; onClose: 
     onError: failed,
   });
 
-  const publisherOnly = canPublish ? undefined : 'Butuh peran Publisher';
+  const publisherOnly = canPublish ? undefined : 'Butuh peran Approver';
   const asset = (id: string | null) => (id ? assets[id] : undefined);
   const addAsset = (a: Asset) => setAssets((m) => ({ ...m, [a.id]: a }));
 

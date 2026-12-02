@@ -17,7 +17,7 @@ const mock = new MockAdapter(api);
 
 beforeEach(() => {
   mock.reset();
-  useAuthStore.setState({ role: 'publisher' });
+  useAuthStore.setState({ role: 'approver' });
 });
 afterEach(() => {
   mock.reset();
@@ -345,7 +345,7 @@ describe('AngkaPage', () => {
   });
 
   it('disables publisher-only level actions for editors', async () => {
-    useAuthStore.setState({ role: 'editor' });
+    useAuthStore.setState({ role: 'reviewer' });
     mockLists();
     renderAt('/angka');
     await screen.findByText('Hitung 1 sampai 10');
@@ -791,7 +791,7 @@ describe('AngkaLevelEditorPage', () => {
   });
 
   it('disables publisher-only controls for editors', async () => {
-    useAuthStore.setState({ role: 'editor' });
+    useAuthStore.setState({ role: 'reviewer' });
     mockEditor();
     renderAt('/angka/levels/l2');
     await screen.findByLabelText('Nama level');

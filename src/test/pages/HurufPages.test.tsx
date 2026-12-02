@@ -10,14 +10,14 @@ import type { HurufDraft, HurufLetterRow } from '../../api/huruf';
 import { useAuthStore } from '../../store/authStore';
 import HurufListPage from '../../pages/huruf/HurufListPage';
 import HurufEditorPage from '../../pages/huruf/HurufEditorPage';
-import RolesPage from '../../pages/settings/RolesPage';
+import BackofficeUsersPage from '../../pages/settings/BackofficeUsersPage';
 import { AUTOSAVE_MS, fieldErrorText, statusGroup, urlWarning } from '../../pages/huruf/hurufUtils';
 
 const mock = new MockAdapter(api);
 
 beforeEach(() => {
   mock.reset();
-  useAuthStore.setState({ role: 'publisher' });
+  useAuthStore.setState({ role: 'approver' });
 });
 afterEach(() => {
   mock.reset();
@@ -34,7 +34,7 @@ function renderAt(path: string) {
         <Routes>
           <Route path="/huruf" element={<HurufListPage />} />
           <Route path="/huruf/:id" element={<HurufEditorPage />} />
-          <Route path="/settings/roles" element={<RolesPage />} />
+          <Route path="/settings/users" element={<BackofficeUsersPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -163,7 +163,7 @@ describe('HurufListPage', () => {
   });
 
   it('disables reordering for editors', async () => {
-    useAuthStore.setState({ role: 'editor' });
+    useAuthStore.setState({ role: 'reviewer' });
     mock.onGet('/admin/huruf/letters').reply(200, { data: letters });
     renderAt('/huruf');
     await screen.findByText('Apel');
@@ -370,7 +370,7 @@ describe('HurufEditorPage', () => {
   });
 
   it('disables publisher-only controls for editors', async () => {
-    useAuthStore.setState({ role: 'editor' });
+    useAuthStore.setState({ role: 'reviewer' });
     mock.onGet('/admin/huruf/letters/id-A/draft').reply(200, { data: draft() });
     mock.onPost('/admin/huruf/letters/id-A/preview').reply(200, { data: null });
     renderAt('/huruf/id-A');
@@ -387,32 +387,90 @@ describe('HurufEditorPage', () => {
   });
 });
 
-describe('RolesPage', () => {
+describe('BackofficeUsersPage', () => {
   const admins = [
-    { id: '1', email: 'pub@arunika.id', role: 'publisher' },
-    { id: '2', email: 'tim.konten@arunika.id', role: 'editor' },
+    { id: '1', email: 'owner@arunika.id', role: 'admin' },
+    { id: '2', email: 'tim.konten@arunika.id', role: 'reviewer' },
   ];
 
-  it('explains the last-publisher refusal', async () => {
-    mock.onGet('/admin/admins').reply(200, { data: admins });
-    mock.onPatch('/admin/admins/1/role').reply(409, { code: 'LAST_PUBLISHER' });
-    const user = userEvent.setup();
-    renderAt('/settings/roles');
-    await screen.findByText('pub@arunika.id');
-
-    await user.click(screen.getByLabelText('Peran pub@arunika.id'));
+  async function pickRole(user: ReturnType<typeof userEvent.setup>, email: string, label: string) {
+    await user.click(screen.getByLabelText(`Peran ${email}`));
     await waitFor(() =>
-      expect(document.querySelector('.ant-select-dropdown [title="Editor"]')).not.toBeNull(),
+      expect(document.querySelector(`.ant-select-dropdown [title="${label}"]`)).not.toBeNull(),
     );
-    await user.click(document.querySelector('.ant-select-dropdown [title="Editor"]') as HTMLElement);
-    expect(await screen.findByText('Minimal harus ada satu Publisher')).toBeInTheDocument();
+    await user.click(document.querySelector(`.ant-select-dropdown [title="${label}"]`) as HTMLElement);
+  }
+
+  beforeEach(() => useAuthStore.setState({ role: 'admin' }));
+
+  it('explains the last-admin refusal', async () => {
+    mock.onGet('/admin/admins').reply(200, { data: admins });
+    mock.onPatch('/admin/admins/1/role').reply(409, { code: 'LAST_ADMIN' });
+    const user = userEvent.setup();
+    renderAt('/settings/users');
+    await screen.findByText('owner@arunika.id');
+
+    await pickRole(user, 'owner@arunika.id', 'Approver');
+    expect(await screen.findByText('Minimal harus ada satu Admin')).toBeInTheDocument();
   });
 
-  it('is read-only for editors', async () => {
-    useAuthStore.setState({ role: 'editor' });
+  it('changes a role', async () => {
     mock.onGet('/admin/admins').reply(200, { data: admins });
-    renderAt('/settings/roles');
-    await screen.findByText('pub@arunika.id');
-    expect(screen.getByText('Hanya Publisher yang bisa mengubah peran.')).toBeInTheDocument();
+    mock.onPatch('/admin/admins/2/role').reply(200, { data: { ...admins[1], role: 'approver' } });
+    const user = userEvent.setup();
+    renderAt('/settings/users');
+    await screen.findByText('tim.konten@arunika.id');
+
+    await pickRole(user, 'tim.konten@arunika.id', 'Approver');
+    expect(await screen.findByText('tim.konten@arunika.id sekarang Approver')).toBeInTheDocument();
+    expect(JSON.parse(mock.history.patch[0].data)).toEqual({ role: 'approver' });
+  });
+
+  it('adds a user with the chosen role', async () => {
+    mock.onGet('/admin/admins').reply(200, { data: admins });
+    mock.onPost('/admin/admins').reply(201, { data: { id: '3', email: 'rina@arunika.id', role: 'reviewer' } });
+    const user = userEvent.setup();
+    renderAt('/settings/users');
+    await screen.findByText('owner@arunika.id');
+
+    await user.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+    await user.type(await screen.findByLabelText('Email'), 'rina@arunika.id');
+    await user.click(screen.getByRole('button', { name: 'Tambah' }));
+
+    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    expect(JSON.parse(mock.history.post[0].data)).toEqual({ email: 'rina@arunika.id', role: 'reviewer' });
+  });
+
+  it('says when the email is already used', async () => {
+    mock.onGet('/admin/admins').reply(200, { data: admins });
+    mock.onPost('/admin/admins').reply(409, { code: 'EMAIL_TAKEN' });
+    const user = userEvent.setup();
+    renderAt('/settings/users');
+    await screen.findByText('owner@arunika.id');
+
+    await user.click(screen.getByRole('button', { name: 'Tambah pengguna' }));
+    await user.type(await screen.findByLabelText('Email'), 'tim.konten@arunika.id');
+    await user.click(screen.getByRole('button', { name: 'Tambah' }));
+    expect(await screen.findByText('Email sudah dipakai')).toBeInTheDocument();
+  });
+
+  it('removes a user after confirmation', async () => {
+    mock.onGet('/admin/admins').reply(200, { data: admins });
+    mock.onDelete('/admin/admins/2').reply(204);
+    const user = userEvent.setup();
+    renderAt('/settings/users');
+    await screen.findByText('tim.konten@arunika.id');
+
+    await user.click(screen.getByRole('button', { name: 'Hapus tim.konten@arunika.id' }));
+    await user.click(await screen.findByRole('button', { name: 'Hapus' }));
+    await waitFor(() => expect(mock.history.delete).toHaveLength(1));
+  });
+
+  it('is closed to everyone but admins', async () => {
+    useAuthStore.setState({ role: 'approver' });
+    mock.onGet('/admin/admins').reply(200, { data: admins });
+    renderAt('/settings/users');
+    expect(await screen.findByText('Hanya Admin yang bisa mengatur pengguna.')).toBeInTheDocument();
+    expect(mock.history.get.filter((r) => r.url === '/admin/admins')).toHaveLength(0);
   });
 });

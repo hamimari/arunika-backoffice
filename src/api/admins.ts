@@ -21,6 +21,9 @@ export interface AuditEntry {
 
 export const adminsApi = {
   list: (): Promise<AdminAccount[]> => api.get('/admin/admins').then((r) => r.data.data),
+  create: (email: string, role: Exclude<AdminRole, 'admin'>): Promise<AdminAccount> =>
+    api.post('/admin/admins', { email, role }).then((r) => r.data.data),
+  remove: (id: string): Promise<void> => api.delete(`/admin/admins/${id}`).then(() => undefined),
   setRole: (id: string, role: AdminRole): Promise<AdminAccount> =>
     api.patch(`/admin/admins/${id}/role`, { role }).then((r) => r.data.data),
   auditLog: (
