@@ -17,8 +17,13 @@ export default function LoginPage() {
     try {
       await login(values.email, values.password);
       navigate('/');
-    } catch {
-      setError('Invalid email or password');
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status;
+      setError(
+        status === 429
+          ? 'Too many attempts. Please wait 15 minutes and try again.'
+          : 'Invalid email or password',
+      );
     } finally {
       setLoading(false);
     }

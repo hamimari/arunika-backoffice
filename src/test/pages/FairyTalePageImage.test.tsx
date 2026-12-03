@@ -32,7 +32,6 @@ beforeEach(() => {
     data: [{ id: 'd-1', title: 'Kancil', image_url: '', audio_url: '', age_start: 3, age_end: 6, is_free: true }],
     total: 1,
   });
-  mock.onGet('/admin/content/categories').reply(200, { data: [], total: 0 });
   mock.onGet('/admin/content/dongeng-categories').reply(200, { data: [], total: 0 });
   mock.onGet('/admin/content/dongen-pages').reply(200, { data: [] });
   mock.onPost('/admin/content/dongen-pages').reply(201, { data: { id: 'p-1' } });

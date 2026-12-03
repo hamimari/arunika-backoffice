@@ -222,8 +222,7 @@ describe('Dongeng: Access', () => {
 
 function beforeEachStubs() {
   beforeEach(() => {
-    mock.onGet('/admin/content/categories').reply(200, { data: [], total: 0 });
-    mock.onGet('/admin/content/dongeng-categories').reply(200, { data: [], total: 0 });
+      mock.onGet('/admin/content/dongeng-categories').reply(200, { data: [], total: 0 });
   });
 }
 

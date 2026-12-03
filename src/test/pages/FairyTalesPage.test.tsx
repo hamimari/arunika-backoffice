@@ -38,7 +38,6 @@ describe('FairyTalesPage', () => {
       ],
       total: 1,
     });
-    mock.onGet('/admin/content/categories').reply(200, { data: [], total: 0 });
     mock.onGet('/admin/content/dongeng-categories').reply(200, { data: [], total: 0 });
     mock.onPut('/admin/content/fairy-tales/d-1').reply(200, { data: { id: 'd-1' } });
     const user = userEvent.setup();
@@ -55,7 +54,10 @@ describe('FairyTalesPage', () => {
     await waitFor(() => expect(mock.history.put.length).toBe(1));
     const body = JSON.parse(mock.history.put[0].data);
     expect(body.title).toBe('Kancil Cerdik');
-    expect(body.category_id).toBeNull();
+    // The legacy generic Category is gone: its table is now the Belajar menu.
+    expect(body).not.toHaveProperty('category_id');
+    expect(screen.queryByLabelText('Category')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Dongeng Category')).toBeInTheDocument();
     expect(body.dongeng_category_id).toBeNull();
     expect(body.dongeng_sub_category_id).toBeNull();
   });
