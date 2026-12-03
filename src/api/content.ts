@@ -29,7 +29,6 @@ export const fairyTalesApi = contentApiWithFree('fairy-tales');
 export const arCardsApi = contentApiWithFree('ar-cards');
 export const tracingApi = contentApi('tracing-items');
 export const countingApi = contentApi('counting-questions');
-export const badgesApi = contentApi('badges');
 export const categoriesApi = contentApi('categories');
 
 export const bannersApi = {
