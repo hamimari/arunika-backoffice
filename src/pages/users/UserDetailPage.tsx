@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { usersApi } from '../../api/admin';
+import AccountAccess from './AccountAccess';
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,10 +46,11 @@ export default function UserDetailPage() {
 
       <Card style={{ marginBottom: 24 }}>
         <Descriptions title="Profile" bordered column={2}>
+          <Descriptions.Item label="User ID">{user?.id ?? id}</Descriptions.Item>
           <Descriptions.Item label="Name">{user?.name}</Descriptions.Item>
           <Descriptions.Item label="Email">{user?.email_address}</Descriptions.Item>
-          <Descriptions.Item label="Phone">{user?.phone_number}</Descriptions.Item>
-          <Descriptions.Item label="City">{user?.city}</Descriptions.Item>
+          <Descriptions.Item label="Phone">{user?.phone_number || '-'}</Descriptions.Item>
+          <Descriptions.Item label="City">{user?.city || '-'}</Descriptions.Item>
           <Descriptions.Item label="Joined">
             {user?.created_at ? new Date(user.created_at).toLocaleDateString() : '-'}
           </Descriptions.Item>
@@ -86,6 +88,9 @@ export default function UserDetailPage() {
           </Button>
         </div>
       </Card>
+
+      <h3>Akun pengguna</h3>
+      <AccountAccess userId={id!} />
 
       <Card title="Payment History">
         <Table

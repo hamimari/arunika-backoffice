@@ -20,9 +20,9 @@ export default function UsersPage() {
       <h2>Users</h2>
       <div style={{ display: 'flex', marginBottom: 16 }}>
         <Input.Search
-          placeholder="Search by name or email"
+          placeholder="Cari nama, email atau ID pengguna"
           onSearch={setSearch}
-          style={{ width: 300 }}
+          style={{ width: 340 }}
           allowClear
         />
       </div>
