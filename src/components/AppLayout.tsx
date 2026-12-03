@@ -16,6 +16,7 @@ import {
   FontSizeOutlined,
   NumberOutlined,
   TeamOutlined,
+  ExperimentOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore, useIsAdmin } from '../store/authStore';
@@ -47,6 +48,19 @@ const menuItems = [
       { key: '/huruf', icon: <FontSizeOutlined />, label: 'Huruf' },
     ],
   },
+  {
+    key: 'nature',
+    icon: <ExperimentOutlined />,
+    label: 'Tanya Alam',
+    children: [
+      { key: '/nature/species', icon: <ExperimentOutlined />, label: 'Pustaka spesies' },
+      { key: '/nature/queue', icon: <FileTextOutlined />, label: 'Antrean tulis' },
+      { key: '/nature/templates', icon: <AppstoreOutlined />, label: 'Templat grup' },
+      { key: '/nature/badges', icon: <GiftOutlined />, label: 'Lencana' },
+      { key: '/nature/quality', icon: <PercentageOutlined />, label: 'Mutu dan biaya' },
+      { key: '/nature/settings', icon: <ControlOutlined />, label: 'Pengaturan' },
+    ],
+  },
   { key: '/users', icon: <UserOutlined />, label: 'Users' },
   { key: '/payments', icon: <CreditCardOutlined />, label: 'Payments' },
   { key: '/campaigns', icon: <NotificationOutlined />, label: 'Campaigns' },
@@ -60,6 +74,7 @@ const menuItems = [
 
 /** Admin-only entries, added after the shared menu. */
 const adminMenuItems = [
+  { key: '/nature/evaluations', icon: <ExperimentOutlined />, label: 'Evaluasi Tanya Alam' },
   { key: '/settings/users', icon: <TeamOutlined />, label: 'Pengguna' },
 ];
 
@@ -68,6 +83,7 @@ const adminMenuItems = [
 function selectedMenuKey(pathname: string): string {
   if (pathname.startsWith('/huruf')) return '/huruf';
   if (pathname.startsWith('/angka')) return '/angka';
+  if (pathname.startsWith('/nature/species')) return '/nature/species';
   return pathname;
 }
 
@@ -110,7 +126,7 @@ export default function AppLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
-          defaultOpenKeys={['content', 'belajar']}
+          defaultOpenKeys={['content', 'belajar', 'nature']}
           items={isAdmin ? [...menuItems, ...adminMenuItems] : menuItems}
           onClick={handleMenuClick}
         />

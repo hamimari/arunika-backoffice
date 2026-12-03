@@ -8,7 +8,6 @@ import api from '../../api/client';
 
 import ArCardsPage from '../../pages/content/ArCardsPage';
 import ArCardCategoriesPage from '../../pages/content/ArCardCategoriesPage';
-import BadgesPage from '../../pages/content/BadgesPage';
 import CountingPage from '../../pages/content/CountingPage';
 import TracingPage from '../../pages/content/TracingPage';
 
@@ -63,13 +62,6 @@ const cases: PageCase[] = [
     endpoint: '/admin/content/ar-card-categories',
     row: { id: 'k1', name: 'Hewan Buas', image_url: 'https://img.test/k.png', hidden: false },
     visibleText: 'https://img.test/k.png',
-  },
-  {
-    name: 'BadgesPage',
-    Page: BadgesPage,
-    endpoint: '/admin/content/badges',
-    row: { id: 'b1', feature: 'AR_CARD', level: 3, threshold: 10, hidden: false },
-    visibleText: 'AR_CARD',
   },
   {
     name: 'CountingPage',
