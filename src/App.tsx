@@ -11,7 +11,6 @@ import FairyTalesPage from './pages/content/FairyTalesPage';
 import ArCardsPage from './pages/content/ArCardsPage';
 import TracingPage from './pages/content/TracingPage';
 import CountingPage from './pages/content/CountingPage';
-import BadgesPage from './pages/content/BadgesPage';
 import CategoriesPage from './pages/content/CategoriesPage';
 import BannersPage from './pages/content/BannersPage';
 import UsersPage from './pages/users/UsersPage';
@@ -31,6 +30,14 @@ import AngkaPage from './pages/angka/AngkaPage';
 import AngkaLevelEditorPage from './pages/angka/AngkaLevelEditorPage';
 import HurufListPage from './pages/huruf/HurufListPage';
 import HurufEditorPage from './pages/huruf/HurufEditorPage';
+import SpeciesListPage from './pages/nature/SpeciesListPage';
+import SpeciesEditorPage from './pages/nature/SpeciesEditorPage';
+import TemplatesPage from './pages/nature/TemplatesPage';
+import QueuePage from './pages/nature/QueuePage';
+import QualityPage from './pages/nature/QualityPage';
+import NatureSettingsPage from './pages/nature/NatureSettingsPage';
+import EvaluationsPage from './pages/nature/EvaluationsPage';
+import NatureBadgesPage from './pages/nature/BadgesPage';
 
 function AppInit() {
   const initFromStorage = useAuthStore((s) => s.initFromStorage);
@@ -60,7 +67,6 @@ export default function App() {
             <Route path="content/ar-cards" element={<ArCardsPage />} />
             <Route path="content/tracing" element={<TracingPage />} />
             <Route path="content/counting" element={<CountingPage />} />
-            <Route path="content/badges" element={<BadgesPage />} />
             <Route path="content/categories" element={<CategoriesPage />} />
             <Route path="content/ar-card-categories" element={<ArCardCategoriesPage />} />
             <Route path="content/dongeng-categories" element={<DongengCategoriesPage />} />
@@ -79,6 +85,17 @@ export default function App() {
             <Route path="angka/levels/:id" element={<AngkaLevelEditorPage />} />
             <Route path="huruf" element={<HurufListPage />} />
             <Route path="huruf/:id" element={<HurufEditorPage />} />
+            <Route path="nature/species" element={<SpeciesListPage />} />
+            <Route path="nature/species/:id" element={<SpeciesEditorPage />} />
+            <Route path="nature/templates" element={<TemplatesPage />} />
+            <Route path="nature/queue" element={<QueuePage />} />
+            <Route path="nature/quality" element={<QualityPage />} />
+            <Route path="nature/settings" element={<NatureSettingsPage />} />
+            <Route path="nature/evaluations" element={<EvaluationsPage />} />
+            <Route path="nature/badges" element={<NatureBadgesPage />} />
+            <Route path="nature" element={<Navigate to="/nature/species" replace />} />
+            {/* The old badges page is gone; its replacement lives under Tanya Alam. */}
+            <Route path="content/badges" element={<Navigate to="/nature/badges" replace />} />
             <Route path="settings/users" element={<BackofficeUsersPage />} />
             <Route path="settings/roles" element={<Navigate to="/settings/users" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
