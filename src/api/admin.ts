@@ -113,7 +113,23 @@ export const strikePriceApi = {
     api.put(`/admin/strike-price-rules/${scope}`, data).then((r) => r.data),
 };
 
-export interface PremiumPackage extends StrikeOverride, StrikeDisplay {
+export type PlaySyncStatus = 'NOT_MAPPED' | 'PENDING' | 'SYNCED' | 'MISMATCH' | 'FAILED';
+
+/** What Google Play charges for a mapped item; gross includes PPN. */
+export interface PlaySync {
+  play_price_net_idr?: number | null;
+  play_price_gross_idr?: number | null;
+  play_sync_status?: PlaySyncStatus;
+  play_sync_error?: string | null;
+  play_synced_at?: string | null;
+}
+
+export const playSyncApi = {
+  retry: (kind: 'products' | 'packages', id: string): Promise<{ data: PlaySync }> =>
+    api.post(`/admin/${kind}/${id}/play-sync`).then((r) => r.data),
+};
+
+export interface PremiumPackage extends StrikeOverride, StrikeDisplay, PlaySync {
   id: string;
   name: string;
   subtitle: string;
@@ -133,7 +149,7 @@ export interface PremiumPackage extends StrikeOverride, StrikeDisplay {
 
 export type PremiumPackageInput = Omit<
   PremiumPackage,
-  'id' | 'created_at' | 'updated_at' | keyof StrikeDisplay
+  'id' | 'created_at' | 'updated_at' | keyof StrikeDisplay | keyof PlaySync
 >;
 
 export const premiumPackagesApi = {
@@ -149,7 +165,7 @@ export const premiumPackagesApi = {
     api.patch(`/admin/premium/packs/${id}/visibility`, { is_active: isActive }).then((r) => r.data),
 };
 
-export interface Product extends StrikeOverride, StrikeDisplay {
+export interface Product extends StrikeOverride, StrikeDisplay, PlaySync {
   id: string;
   feature_id: string;
   feature_code: 'AR_CARD' | 'DONGENG' | '';

@@ -72,7 +72,7 @@ test.describe('admin publishing flows', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name', { exact: true }).fill(name)
     await dialog.getByLabel('Subtitle').fill('Created by Playwright')
-    await dialog.getByLabel('Price (IDR)').fill('45000')
+    await dialog.getByLabel('Harga dibayar pengguna (termasuk PPN)').fill('45000')
     await pickOption(page, 'Type', 'Content')
     await dialog.getByLabel('Play Product ID').fill(`e2e_pw_${Date.now().toString(36)}`)
     await dialog.getByRole('button', { name: 'Create' }).click()

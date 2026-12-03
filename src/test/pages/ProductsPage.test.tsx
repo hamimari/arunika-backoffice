@@ -118,7 +118,7 @@ describe('ProductsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: /edit/i }));
     const modal = await screen.findByRole('dialog');
-    const price = within(modal).getByLabelText('Price (IDR)');
+    const price = within(modal).getByLabelText('Harga dibayar pengguna (termasuk PPN)');
     await user.clear(price);
     await user.type(price, '1500');
     await user.click(within(modal).getByRole('button', { name: 'Save' }));

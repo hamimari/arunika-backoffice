@@ -20,7 +20,9 @@ import { PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { productsApi } from '../../api/admin';
-import type { Product, CreateProductInput, StrikeOverride } from '../../api/admin';
+import type { Product, CreateProductInput, StrikeOverride, PlaySyncStatus } from '../../api/admin';
+import { PlayPriceInfo, PlaySyncCell } from '../../components/PlaySync';
+import { PLAY_SYNC_LABELS, PRICE_LABEL } from '../../utils/playSync';
 import { arCardsApi, fairyTalesApi } from '../../api/content';
 import type { ColumnsType } from 'antd/es/table';
 import StrikePriceFields from '../../components/StrikePriceFields';
@@ -52,6 +54,7 @@ const PRICE_EXTRA = `Kelipatan Rp 1.000. Total keranjang maksimal Rp ${MAX_CART_
 export default function ProductsPage() {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
+  const [syncFilter, setSyncFilter] = useState<PlaySyncStatus | undefined>();
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [contentModalProduct, setContentModalProduct] = useState<Product | null>(null);
   const [editForm] = Form.useForm<{ price_idr: number; play_product_id?: string } & StrikeFormValues>();
@@ -234,6 +237,13 @@ export default function ProductsPage() {
         ),
     },
     {
+      title: 'Sync Play',
+      key: 'play_sync',
+      render: (_: unknown, record: Product) => (
+        <PlaySyncCell item={record} kind="products" id={record.id} queryKey={QUERY_KEY} />
+      ),
+    },
+    {
       title: 'Harga coret',
       key: 'strike',
       render: (_: unknown, record: Product) => <StrikePriceCell item={record} />,
@@ -289,9 +299,22 @@ export default function ProductsPage() {
         </Button>
       </div>
 
+      <Select<PlaySyncStatus>
+        aria-label="Filter status sync"
+        placeholder="Semua status sync"
+        allowClear
+        style={{ width: 220, marginBottom: 16 }}
+        value={syncFilter}
+        onChange={setSyncFilter}
+        options={Object.entries(PLAY_SYNC_LABELS).map(([value, label]) => ({
+          value: value as PlaySyncStatus,
+          label,
+        }))}
+      />
+
       <Table<Product>
         rowKey="id"
-        dataSource={data}
+        dataSource={syncFilter ? data?.filter((p) => p.play_sync_status === syncFilter) : data}
         columns={columns}
         loading={isLoading}
         rowClassName={(record: Product) => (record.is_active ? '' : 'row-inactive')}
@@ -341,7 +364,7 @@ export default function ProductsPage() {
           )}
           <Form.Item
             name="price_idr"
-            label="Price (IDR)"
+            label={PRICE_LABEL}
             rules={PRICE_RULES}
             extra={PRICE_EXTRA}
           >
@@ -375,7 +398,7 @@ export default function ProductsPage() {
         <Form form={editForm} layout="vertical">
           <Form.Item
             name="price_idr"
-            label="Price (IDR)"
+            label={PRICE_LABEL}
             rules={PRICE_RULES}
             extra={PRICE_EXTRA}
           >
@@ -387,6 +410,16 @@ export default function ProductsPage() {
               parser={(v) => parseInt((v ?? '').replace(/,/g, ''), 10) as 1}
             />
           </Form.Item>
+          {editingProduct && (
+            <PlayPriceInfo
+              item={editingProduct}
+              canUse={isOnPriceStep}
+              onUsePlayPrice={(price) => {
+                editForm.setFieldValue('price_idr', price);
+                void handleEditSubmit();
+              }}
+            />
+          )}
           <Form.Item
             name="play_product_id"
             label="Play Product ID"
