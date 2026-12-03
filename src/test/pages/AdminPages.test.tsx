@@ -134,7 +134,7 @@ describe('UsersPage', () => {
     renderRouted(<UsersPage />);
     await screen.findByText('Budi');
 
-    await person.type(screen.getByPlaceholderText(/search/i), 'budi{Enter}');
+    await person.type(screen.getByPlaceholderText(/cari/i), 'budi{Enter}');
 
     await waitFor(() => {
       const searched = mock.history.get.filter((r) => r.params?.search);

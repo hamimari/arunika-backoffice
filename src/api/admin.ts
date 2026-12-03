@@ -8,6 +8,49 @@ export const usersApi = {
     api.patch(`/admin/users/${id}/permission`, { action, duration_days }).then((r) => r.data),
 };
 
+export type LoginProvider = 'password' | 'google';
+
+/** One way a user can sign in. Never carries a secret; Google ids are masked. */
+export interface LoginMethod {
+  provider: LoginProvider;
+  email: string;
+  subject_masked?: string;
+  linked_via: string;
+  created_at: string;
+  last_used_at: string | null;
+  removable: boolean;
+}
+
+export interface UserConsent {
+  id: string;
+  document: 'TERMS' | 'PRIVACY' | 'PARENTAL';
+  version: string;
+  accepted_at: string;
+  channel: string;
+}
+
+export interface AuthEvent {
+  id: string;
+  provider: string;
+  result: string;
+  reason?: string;
+  device?: string;
+  created_at: string;
+}
+
+/** Akun pengguna: sign-in methods, consents and sign-in history (PRD B2–B5). */
+export const accountApi = {
+  loginMethods: (id: string): Promise<LoginMethod[]> =>
+    api.get(`/admin/users/${id}/login-methods`).then((r) => r.data.data ?? []),
+  consents: (id: string): Promise<UserConsent[]> =>
+    api.get(`/admin/users/${id}/consents`).then((r) => r.data.data ?? []),
+  authEvents: (id: string, limit = 100): Promise<AuthEvent[]> =>
+    api.get(`/admin/users/${id}/auth-events`, { params: { limit } }).then((r) => r.data.data ?? []),
+  unlinkGoogle: (id: string, reason: string) =>
+    api.delete(`/admin/users/${id}/login-methods/google`, { data: { reason } }),
+  sendPasswordReset: (id: string) => api.post(`/admin/users/${id}/password-reset`),
+};
+
 export const paymentsApi = {
   list: (params: { status?: string; search?: string; page?: number; per_page?: number }) =>
     api.get('/admin/payments', { params }).then((r) => r.data),

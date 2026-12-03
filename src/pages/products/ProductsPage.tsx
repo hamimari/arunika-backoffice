@@ -154,8 +154,9 @@ export default function ProductsPage() {
   };
 
   const handleEditSubmit = async () => {
-    const values = await editForm.validateFields();
-    if (editingProduct) {
+    // The form shows field errors itself; a failed validation is not an error.
+    const values = await editForm.validateFields().catch(() => null);
+    if (values && editingProduct) {
       updateMutation.mutate({
         id: editingProduct.id,
         priceIdr: values.price_idr,
@@ -168,7 +169,8 @@ export default function ProductsPage() {
   };
 
   const handleSubmit = async () => {
-    const values = await form.validateFields();
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     const input: CreateProductInput = {
       feature_code: values.feature_code,
       price_idr: values.price_idr,
