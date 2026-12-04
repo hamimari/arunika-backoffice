@@ -128,16 +128,6 @@ function LetterEditor({ id, initial, reload }: EditorProps) {
     onError: () => message.error('Gagal mengubah tampilan huruf'),
   });
 
-  const setFree = useMutation({
-    mutationFn: (free: boolean) => (free ? hurufApi.setFree(id) : hurufApi.unsetFree(id)),
-    onSuccess: (_, free) => {
-      message.success(free ? `Huruf ${meta.upper} sekarang gratis untuk semua` : `Huruf ${meta.upper} sekarang butuh Akses Premium`);
-      queryClient.invalidateQueries({ queryKey: ['huruf-letters'] });
-      void reload();
-    },
-    onError: () => message.error('Gagal mengubah huruf gratis'),
-  });
-
   const edit = (next: HurufContent) => {
     setDraft(next);
     setDirty(true);
@@ -247,22 +237,10 @@ function LetterEditor({ id, initial, reload }: EditorProps) {
                     />
                   </div>
                 </Col>
-                <Col span={5}>
-                  <Text>Gratis untuk semua</Text>
-                  <div>
-                    <Switch
-                      aria-label="Gratis untuk semua"
-                      checked={meta.is_free}
-                      disabled={!canPublish}
-                      loading={setFree.isPending}
-                      onChange={(v) => setFree.mutate(v)}
-                    />
-                  </div>
-                </Col>
               </Row>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                Huruf gratis bisa dibuka tanpa Akses Premium. Boleh lebih dari satu huruf yang gratis.
-                {!canPublish && ' Mengubah tampilan dan huruf gratis butuh peran Publisher.'}
+                Semua huruf dasar gratis untuk semua pengguna.
+                {!canPublish && ' Mengubah tampilan butuh peran Publisher.'}
               </Text>
             </Card>
 

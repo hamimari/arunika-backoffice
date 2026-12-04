@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Input, Space, Table, Tabs, Tag, Typography, message } from 'antd';
+import { Alert, Button, Input, Space, Table, Tabs, Typography, message } from 'antd';
 import { ArrowDownOutlined, ArrowUpOutlined, HolderOutlined, SwapOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnsType } from 'antd/es/table';
@@ -111,7 +111,6 @@ export default function HurufListPage() {
             <span style={{ width: 32, height: 32, display: 'inline-block', background: '#f3efe9', borderRadius: 6 }} />
           )}
           <span>{l.word || <Text type="secondary">—</Text>}</span>
-          {l.is_free && <Tag color="green">Gratis</Tag>}
         </Space>
       ),
     },
