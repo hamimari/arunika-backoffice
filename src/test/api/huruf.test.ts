@@ -27,7 +27,7 @@ describe('hurufApi', () => {
     mock.onGet('/admin/huruf/letters/a/versions').reply(200, { data: [] });
     mock.onPost('/admin/huruf/letters/a/publish').reply(200, { data: { version: 2 } });
     mock.onPost('/admin/huruf/letters/a/rollback/1').reply(200, { data: { version: 3 } });
-    mock.onPost(/\/admin\/huruf\/letters\/a\/(hide|unhide|set-free)/).reply(204);
+    mock.onPost(/\/admin\/huruf\/letters\/a\/(hide|unhide)/).reply(204);
     mock.onPut('/admin/huruf/order').reply(204);
 
     expect(await hurufApi.list()).toEqual([{ id: 'a' }]);
@@ -39,7 +39,6 @@ describe('hurufApi', () => {
     expect(await hurufApi.rollback('a', 1)).toEqual({ version: 3 });
     await hurufApi.hide('a');
     await hurufApi.unhide('a');
-    await hurufApi.setFree('a');
     await hurufApi.reorder(['a', 'b']);
     expect(JSON.parse(mock.history.put[1].data)).toEqual({ ids: ['a', 'b'] });
   });

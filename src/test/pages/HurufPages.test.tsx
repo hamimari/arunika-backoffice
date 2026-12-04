@@ -46,7 +46,6 @@ const row = (upper: string, over: Partial<HurufLetterRow> = {}): HurufLetterRow 
   upper,
   lower: upper.toLowerCase(),
   sort_order: upper.charCodeAt(0) - 64,
-  is_free: upper === 'A',
   status: 'published',
   has_unpublished_changes: false,
   version: 1,
@@ -117,7 +116,7 @@ describe('helpers', () => {
 });
 
 describe('HurufListPage', () => {
-  it('lists letters with status, version and the free letter', async () => {
+  it('lists letters with status and version', async () => {
     mock.onGet('/admin/huruf/letters').reply(200, { data: letters });
     renderAt('/huruf');
 
@@ -127,7 +126,7 @@ describe('HurufListPage', () => {
     expect(screen.getByText('Draft · 1')).toBeInTheDocument();
     expect(screen.getByText('Disembunyikan · 1')).toBeInTheDocument();
     expect(screen.getByText('Ada perubahan')).toBeInTheDocument();
-    expect(screen.getByText('Gratis')).toBeInTheDocument();
+    expect(screen.queryByText('Gratis')).not.toBeInTheDocument();
     expect(screen.getByText('v3')).toBeInTheDocument();
     expect(screen.getByText('1/2')).toBeInTheDocument();
   });
@@ -315,22 +314,6 @@ describe('HurufEditorPage', () => {
     expect(screen.queryByTestId('curve-draft')).not.toBeInTheDocument();
   });
 
-  it('turns the free letter off and on', async () => {
-    mock.onGet('/admin/huruf/letters/id-A/draft').reply(200, { data: draft() });
-    mock.onPost('/admin/huruf/letters/id-A/preview').reply(200, { data: null });
-    mock.onPost('/admin/huruf/letters/id-A/unset-free').reply(204);
-    mock.onPost('/admin/huruf/letters/id-A/set-free').reply(204);
-    const user = userEvent.setup();
-    renderAt('/huruf/id-A');
-    const free = await screen.findByRole('switch', { name: 'Gratis untuk semua' });
-    expect(free).toBeChecked();
-    expect(free).toBeEnabled();
-
-    await user.click(free);
-    await waitFor(() => expect(mock.history.post.some((r) => r.url?.endsWith('/unset-free'))).toBe(true));
-    expect(mock.history.post.some((r) => r.url?.endsWith('/set-free') && !r.url.endsWith('/unset-free'))).toBe(false);
-  });
-
   it('takes a media URL instead of an upload', async () => {
     mock.onGet('/admin/huruf/letters/id-A/draft').reply(200, { data: draft() });
     mock.onPost('/admin/huruf/letters/id-A/preview').reply(200, { data: null });
@@ -381,7 +364,6 @@ describe('HurufEditorPage', () => {
       .find((b) => b.closest('.ant-modal') === null);
     expect(header).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Tampil di aplikasi' })).toBeDisabled();
-    expect(screen.getByRole('switch', { name: 'Gratis untuk semua' })).toBeDisabled();
     // Editing and saving drafts stays open.
     expect(screen.getByRole('button', { name: /Simpan draft/ })).toBeEnabled();
   });

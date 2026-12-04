@@ -14,6 +14,7 @@ import {
   ControlOutlined,
   PercentageOutlined,
   FontSizeOutlined,
+  CameraOutlined,
   NumberOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
@@ -45,6 +46,15 @@ const menuItems = [
       { key: '/content/ar-cards', icon: <PictureOutlined />, label: 'AR Cards' },
       { key: '/angka', icon: <NumberOutlined />, label: 'Angka' },
       { key: '/huruf', icon: <FontSizeOutlined />, label: 'Huruf' },
+    ],
+  },
+  {
+    key: 'bh',
+    icon: <CameraOutlined />,
+    label: 'Berburu Huruf',
+    children: [
+      { key: '/bh/words', icon: <FontSizeOutlined />, label: 'Bank kata' },
+      { key: '/bh/quality', icon: <DashboardOutlined />, label: 'Mutu pengenalan' },
     ],
   },
   { key: '/users', icon: <UserOutlined />, label: 'Users' },
@@ -105,7 +115,7 @@ export default function AppLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
-          defaultOpenKeys={['content', 'belajar']}
+          defaultOpenKeys={['content', 'belajar', 'bh']}
           items={menuItems}
           onClick={handleMenuClick}
         />

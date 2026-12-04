@@ -37,7 +37,6 @@ export interface HurufLetterRow {
   upper: string;
   lower: string;
   sort_order: number;
-  is_free: boolean;
   status: LetterStatus;
   has_unpublished_changes: boolean;
   version: number | null;
@@ -101,8 +100,6 @@ export const hurufApi = {
     api.post(`/admin/huruf/letters/${id}/rollback/${version}`).then((r) => r.data.data),
   hide: (id: string) => api.post(`/admin/huruf/letters/${id}/hide`),
   unhide: (id: string) => api.post(`/admin/huruf/letters/${id}/unhide`),
-  setFree: (id: string) => api.post(`/admin/huruf/letters/${id}/set-free`),
-  unsetFree: (id: string) => api.post(`/admin/huruf/letters/${id}/unset-free`),
   reorder: (ids: string[]) => api.put('/admin/huruf/order', { ids }),
 };
 
