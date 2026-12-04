@@ -4,6 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { usersApi } from '../../api/admin';
 import AccountAccess from './AccountAccess';
+import ChildReportState from './ChildReportState';
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -91,6 +92,7 @@ export default function UserDetailPage() {
 
       <h3>Akun pengguna</h3>
       <AccountAccess userId={id!} />
+      <ChildReportState userId={id!} />
 
       <Card title="Payment History">
         <Table

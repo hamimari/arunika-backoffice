@@ -1,6 +1,8 @@
 import { Layout, Menu, Button, Typography } from 'antd';
 import {
   DashboardOutlined,
+  LineChartOutlined,
+  BulbOutlined,
   BookOutlined,
   UserOutlined,
   CreditCardOutlined,
@@ -55,6 +57,15 @@ const menuItems = [
     children: [
       { key: '/bh/words', icon: <FontSizeOutlined />, label: 'Bank kata' },
       { key: '/bh/quality', icon: <DashboardOutlined />, label: 'Mutu pengenalan' },
+    ],
+  },
+  {
+    key: 'report',
+    icon: <LineChartOutlined />,
+    label: 'Laporan Orang Tua',
+    children: [
+      { key: '/report/tips', icon: <BulbOutlined />, label: 'Saran mingguan' },
+      { key: '/report/health', icon: <DashboardOutlined />, label: 'Kesehatan laporan' },
     ],
   },
   { key: '/users', icon: <UserOutlined />, label: 'Users' },
@@ -115,7 +126,7 @@ export default function AppLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
-          defaultOpenKeys={['content', 'belajar', 'bh']}
+          defaultOpenKeys={['content', 'belajar', 'bh', 'report']}
           items={menuItems}
           onClick={handleMenuClick}
         />
