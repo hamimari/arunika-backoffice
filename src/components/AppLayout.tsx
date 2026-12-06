@@ -68,6 +68,15 @@ const menuItems = [
       { key: '/report/health', icon: <DashboardOutlined />, label: 'Kesehatan laporan' },
     ],
   },
+  {
+    key: 'momen',
+    icon: <CameraOutlined />,
+    label: 'Momen Tumbuh',
+    children: [
+      { key: '/momen/content', icon: <AppstoreOutlined />, label: 'Konten dan pengingat' },
+      { key: '/momen/usage', icon: <DashboardOutlined />, label: 'Pemakaian dan dukungan' },
+    ],
+  },
   { key: '/users', icon: <UserOutlined />, label: 'Users' },
   { key: '/payments', icon: <CreditCardOutlined />, label: 'Payments' },
   { key: '/campaigns', icon: <NotificationOutlined />, label: 'Campaigns' },
@@ -126,7 +135,7 @@ export default function AppLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
-          defaultOpenKeys={['content', 'belajar', 'bh', 'report']}
+          defaultOpenKeys={['content', 'belajar', 'bh', 'report', 'momen']}
           items={menuItems}
           onClick={handleMenuClick}
         />

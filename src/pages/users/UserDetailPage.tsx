@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { usersApi } from '../../api/admin';
 import AccountAccess from './AccountAccess';
 import ChildReportState from './ChildReportState';
+import MomenStateCard from './MomenStateCard';
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -93,6 +94,7 @@ export default function UserDetailPage() {
       <h3>Akun pengguna</h3>
       <AccountAccess userId={id!} />
       <ChildReportState userId={id!} />
+      <MomenStateCard userId={id!} />
 
       <Card title="Payment History">
         <Table
