@@ -5865,6 +5865,98 @@ paths:
         "200": { description: OK }
         "400": { description: Bad request }
         "401": { description: Unauthorized }
+  /admin/momen/content:
+    get:
+      tags: [admin]
+      summary: 'List Momen content'
+      operationId: getadmin_admin_momen_content
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+    post:
+      tags: [admin]
+      summary: 'Create Momen content'
+      operationId: postadmin_admin_momen_content
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/momen/content/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [admin]
+      summary: 'Update Momen content'
+      operationId: putadmin_admin_momen_content_id
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/momen/content/{id}/publish:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      summary: 'Publish Momen content'
+      operationId: postadmin_admin_momen_content_id_publish
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/momen/content/{id}/deactivate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      summary: 'Deactivate Momen content'
+      operationId: postadmin_admin_momen_content_id_deactivate
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/momen/usage:
+    get:
+      tags: [admin]
+      summary: 'Momen usage counts'
+      operationId: getadmin_admin_momen_usage
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/users/{id}/momen-state:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [admin]
+      summary: 'Momen support state'
+      operationId: getadmin_admin_users_id_momen_state
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/users/{id}/momen/resync:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      summary: 'Flag a device for re-sync'
+      operationId: postadmin_admin_users_id_momen_resync
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+  /admin/users/{id}/momen/drive-guide:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [admin]
+      summary: 'Send Drive setup guide'
+      operationId: postadmin_admin_users_id_momen_drive_guide
+      security: [{ adminAuth: [] }]
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
   /admin/users/{id}/report-state:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
