@@ -88,9 +88,11 @@ export default function KomponenPage() {
     }
   };
 
+  // The id names a component, a base or a template; empty means the whole pack.
   const errorLine = (e: PpPackError) => (
     <li key={`${e.component_id}-${e.reason}`}>
-      {nameOf(e.component_id)}: {packReasonText(e.reason)}
+      {e.component_id && `${nameOf(e.component_id)}: `}
+      {packReasonText(e.reason)}
     </li>
   );
 

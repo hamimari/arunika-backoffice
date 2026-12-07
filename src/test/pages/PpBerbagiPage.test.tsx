@@ -13,7 +13,7 @@ const mock = new MockAdapter(api);
 const stats = {
   codes_created: 1318, families_joined: 2044, requests_declined_pct: 3, holds_auto: 41, holds_open: 2,
   maps_started: 90, maps_with_hunt: 60, hunts_ready: 55, hunts_both_layers_pct: 40, plays_started: 70,
-  plays_finished: 66, median_play_minutes: null, playdate_codes_played_pct: 51,
+  plays_finished: 66, median_play_minutes: 0, playdate_codes_played_pct: 51,
 };
 const hold = (id: string, over: object = {}) => ({
   id, share_id: 's1', hunt_title: `Perburuan ${id}`, field: 'text', reasons: ['ADDRESS'],
@@ -78,7 +78,7 @@ describe('PpBerbagiPage', () => {
     show();
     await waitFor(() => expect(screen.getByTestId('pp-kpi-codes_created')).toHaveTextContent('1.318'));
     expect(screen.getByTestId('pp-kpi-requests_declined_pct')).toHaveTextContent('3%');
-    expect(screen.getByTestId('pp-kpi-median_play_minutes')).toHaveTextContent('—');
+    expect(screen.getByTestId('pp-kpi-median_play_minutes')).toHaveTextContent('0 menit');
     expect(screen.getAllByTestId(/^pp-kpi-/)).toHaveLength(Object.keys(stats).length);
     expect(mock.history.get.find((r) => r.url === '/admin/pp/stats')!.params).toEqual({ days: 7 });
     await userEvent.click(screen.getByText('30 hari'));
@@ -149,7 +149,19 @@ describe('PpBerbagiPage', () => {
     expect(lama.queryByText('✓ Diizinkan')).not.toBeInTheDocument();
     const baru = await card('baru');
     await userEvent.click(baru.getByRole('button', { name: 'Lihat teks' }));
-    expect(await baru.findByText('Petunjuk tidak bisa dimuat')).toBeInTheDocument();
+    expect(await baru.findByText('Petunjuk ini tidak perlu ditinjau lagi.')).toBeInTheDocument();
+  });
+
+  it('explains a hold whose share ended meanwhile', async () => {
+    serve();
+    mock.onGet('/admin/pp/holds/lama').reply(200, { data: detail('lama') });
+    mock.onPost('/admin/pp/holds/lama/decide').reply(404, { code: 'HOLD_NOT_FOUND' });
+    show();
+    const lama = await card('lama');
+    await userEvent.click(lama.getByRole('button', { name: 'Lihat teks' }));
+    await userEvent.click(await lama.findByRole('button', { name: 'Izinkan' }));
+    expect(await screen.findByText('Petunjuk ini tidak perlu ditinjau lagi.')).toBeInTheDocument();
+    await waitFor(() => expect(mock.history.get.filter((r) => r.url === '/admin/pp/holds').length).toBeGreaterThan(1));
   });
 
   it('shows counts but no queue to a content admin', async () => {

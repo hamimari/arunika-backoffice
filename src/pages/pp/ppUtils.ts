@@ -104,11 +104,34 @@ export function svgReasonText(reason: string): string {
 
 const PACK_REASONS: Record<string, string> = {
   missing_svg: 'belum punya ilustrasi SVG',
-  no_svg: 'belum punya ilustrasi SVG',
-  removed: 'hilang dibanding paket sebelumnya',
-  too_large: 'ukuran paket melebihi 3 MB',
+  unreadable_store: 'penyimpanan file tidak bisa dibaca server',
+  unreadable: 'file ilustrasi tidak bisa dibaca, unggah lagi',
+  hash_mismatch: 'file ilustrasi berubah di penyimpanan, unggah lagi',
+  pack_too_large: 'Ukuran paket melebihi 3 MB',
+  too_many_entries: 'Isi paket melebihi 200 file',
 };
-export const packReasonText = (reason: string) => PACK_REASONS[reason] ?? svgReasonText(reason);
+
+const DOC_CODES: Record<string, string> = {
+  DOC_TOO_LARGE: 'dokumen terlalu besar',
+  DOC_TOO_DEEP: 'JSON bersarang terlalu dalam',
+  DOC_BAD_JSON: 'JSON tidak sah',
+  DOC_UNKNOWN_FIELD: 'ada isian yang tidak dikenal',
+  DOC_MISSING_FIELD: 'ada isian wajib yang kosong',
+  DOC_BAD_VALUE: 'ada nilai yang tidak sah',
+  DOC_LIMIT: 'melewati batas jumlah',
+  DOC_DUPLICATE_ID: 'ada id yang sama',
+  DOC_UNKNOWN_COMPONENT: 'ada komponen yang tidak dikenal',
+  DOC_LAYER_MISMATCH: 'komponen berada di lapisan yang salah',
+  DOC_OUT_OF_BOUNDS: 'ada yang di luar grid',
+  DOC_BAD_REF: 'ada rujukan yang tidak ditemukan',
+};
+
+/** Text for one reason of a refused pack: artwork, template or whole pack. */
+export function packReasonText(reason: string): string {
+  const [kind, code] = reason.split(':');
+  if (kind === 'template' && code) return `dokumen template: ${DOC_CODES[code] ?? code}`;
+  return PACK_REASONS[reason] ?? svgReasonText(reason);
+}
 
 export interface PpErrorBody {
   code?: string;
@@ -128,6 +151,9 @@ const ERROR_TEXT: Record<string, string> = {
   PACK_UNCHANGED: 'Tidak ada perubahan sejak paket terakhir.',
   PACK_INVALID: 'Paket belum bisa diterbitkan.',
   HOLD_DECIDED: 'Petunjuk ini sudah ditinjau.',
+  HOLD_NOT_FOUND: 'Petunjuk ini tidak perlu ditinjau lagi.',
+  ID_CONFLICT: 'ID sudah dipakai.',
+  DOC_TOO_LARGE: 'Dokumen peta terlalu besar.',
   RATE_LIMITED: 'Terlalu sering. Coba lagi nanti.',
 };
 

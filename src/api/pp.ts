@@ -58,7 +58,7 @@ export interface PpPack {
   size_bytes: number;
   sha256: string;
   published_at: string;
-  published_by_email: string | null;
+  published_by_email: string;
 }
 
 export interface PpPackError {
@@ -134,17 +134,17 @@ export interface PpIdea extends PpIdeaFields {
 export interface PpStats {
   codes_created: number;
   families_joined: number;
-  requests_declined_pct: number | null;
+  requests_declined_pct: number;
   holds_auto: number;
   holds_open: number;
   maps_started: number;
   maps_with_hunt: number;
   hunts_ready: number;
-  hunts_both_layers_pct: number | null;
+  hunts_both_layers_pct: number;
   plays_started: number;
   plays_finished: number;
-  median_play_minutes: number | null;
-  playdate_codes_played_pct: number | null;
+  median_play_minutes: number;
+  playdate_codes_played_pct: number;
 }
 
 export type PpHoldStatus = 'open' | 'allowed' | 'hidden';
