@@ -40,7 +40,7 @@ jobs:
           cp /tmp/spec/openapi.yaml "$SPEC_PATH"
 
       - name: Open a pull request if the spec changed
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: refresh vendored openapi.yaml"
           title: "Refresh vendored openapi.yaml"
