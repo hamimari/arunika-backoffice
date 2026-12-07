@@ -348,8 +348,15 @@ describe('AngkaPage', () => {
     mockLists();
     renderAt('/angka');
     await screen.findByText('Hitung 1 sampai 10');
-    for (const b of screen.getAllByRole('button', { name: /Aksi lain/ })) expect(b).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Tambah level/ })).toBeEnabled();
+    // Not getByRole: its visibility check runs jsdom's getComputedStyle against
+    // all of antd's injected CSS for every ancestor of every button, which costs
+    // seconds per query here and pushed this test past the timeout.
+    const actions = screen.getAllByLabelText(/Aksi lain/, { selector: 'button' });
+    expect(actions).toHaveLength(3);
+    const add = screen.getByText(/Tambah level/).closest('button')!;
+    for (const b of [...actions, add]) expect(b.closest('[aria-hidden="true"], [hidden]')).toBeNull();
+    for (const b of actions) expect(b).toBeDisabled();
+    expect(add).toBeEnabled();
   });
 
   it('shows numbers with audio, object, free and visibility switches', async () => {
