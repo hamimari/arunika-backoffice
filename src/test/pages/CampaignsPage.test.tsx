@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MockAdapter from 'axios-mock-adapter';
+import { message, Modal } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import api from '../../api/client';
 import CampaignsPage from '../../pages/campaigns/CampaignsPage';
@@ -9,7 +10,13 @@ import CampaignsPage from '../../pages/campaigns/CampaignsPage';
 const mock = new MockAdapter(api);
 
 beforeEach(() => mock.reset());
-afterEach(() => mock.reset());
+afterEach(() => {
+  mock.reset();
+  // antd's static toast and dialogs live in their own React roots, which RTL's
+  // cleanup does not unmount; remove them before jsdom is torn down.
+  message.destroy();
+  Modal.destroyAll();
+});
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -72,5 +79,6 @@ describe('CampaignsPage', () => {
       channel: 'push',
       link_type: 'none',
     });
+    expect(await screen.findByText('Campaign is being sent')).toBeInTheDocument();
   });
 });
