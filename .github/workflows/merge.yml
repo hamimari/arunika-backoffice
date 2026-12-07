@@ -37,7 +37,7 @@ jobs:
           go-version: "1.25"
           cache-dependency-path: arunika-backend/go.sum
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: arunika-backoffice/.nvmrc
           cache: npm
