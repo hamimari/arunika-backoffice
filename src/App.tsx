@@ -37,6 +37,10 @@ import HurufListPage from './pages/huruf/HurufListPage';
 import HurufEditorPage from './pages/huruf/HurufEditorPage';
 import MomenKontenPage from './pages/momen/MomenKontenPage';
 import MomenPemakaianPage from './pages/momen/MomenPemakaianPage';
+import RequireFeatureRole from './components/RequireFeatureRole';
+import PpKomponenPage from './pages/pp/KomponenPage';
+import PpKontenPage from './pages/pp/KontenPage';
+import PpBerbagiPage from './pages/pp/BerbagiPage';
 
 function AppInit() {
   const initFromStorage = useAuthStore((s) => s.initFromStorage);
@@ -91,6 +95,20 @@ export default function App() {
             <Route path="huruf/:id" element={<HurufEditorPage />} />
             <Route path="momen/content" element={<MomenKontenPage />} />
             <Route path="momen/usage" element={<MomenPemakaianPage />} />
+            <Route
+              path="pp/komponen"
+              element={<RequireFeatureRole roles={['pp_content']}><PpKomponenPage /></RequireFeatureRole>}
+            />
+            <Route
+              path="pp/konten"
+              element={<RequireFeatureRole roles={['pp_content']}><PpKontenPage /></RequireFeatureRole>}
+            />
+            <Route
+              path="pp/berbagi"
+              element={
+                <RequireFeatureRole roles={['pp_content', 'pp_moderator']}><PpBerbagiPage /></RequireFeatureRole>
+              }
+            />
             <Route path="settings/roles" element={<RolesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
