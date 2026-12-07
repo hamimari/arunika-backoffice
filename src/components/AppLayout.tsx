@@ -1,4 +1,5 @@
-import { Layout, Menu, Button, Typography } from 'antd';
+import { Badge, Layout, Menu, Button, Space, Typography } from 'antd';
+import { useQuery } from '@tanstack/react-query';
 import {
   DashboardOutlined,
   LineChartOutlined,
@@ -19,9 +20,11 @@ import {
   CameraOutlined,
   NumberOutlined,
   TeamOutlined,
+  CompassOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, useHasFeatureRole } from '../store/authStore';
+import { ppApi } from '../api/pp';
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -89,6 +92,48 @@ const menuItems = [
   { key: '/settings/roles', icon: <TeamOutlined />, label: 'Pengaturan & peran' },
 ];
 
+/** Open holds waiting for a moderator. */
+function HoldsBadge() {
+  const { data } = useQuery({
+    queryKey: ['pp-holds-count'],
+    queryFn: () => ppApi.listHolds({ status: 'open', page: 1, page_size: 1 }),
+    refetchInterval: 60_000,
+  });
+  return <Badge count={data?.total ?? 0} size="small" title="Petunjuk menunggu tinjauan" />;
+}
+
+/** The "Peta Petualangan" group, holding only what this admin may open. */
+function ppMenu(content: boolean, moderator: boolean) {
+  if (!content && !moderator) return [];
+  return [
+    {
+      key: 'pp',
+      icon: <CompassOutlined />,
+      label: 'Peta Petualangan',
+      children: [
+        ...(content
+          ? [
+              { key: '/pp/komponen', icon: <AppstoreOutlined />, label: 'Komponen peta' },
+              { key: '/pp/konten', icon: <BulbOutlined />, label: 'Teka-teki dan template' },
+            ]
+          : []),
+        {
+          key: '/pp/berbagi',
+          icon: <TeamOutlined />,
+          label: moderator ? (
+            <Space>
+              Berbagi dan laporan
+              <HoldsBadge />
+            </Space>
+          ) : (
+            'Berbagi dan laporan'
+          ),
+        },
+      ],
+    },
+  ];
+}
+
 /** The menu entry to highlight: an editor page (/huruf/:id,
  *  /angka/levels/:id) highlights its module. */
 function selectedMenuKey(pathname: string): string {
@@ -101,6 +146,11 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const logout = useAuthStore((s) => s.logout);
+  const ppContent = useHasFeatureRole('pp_content');
+  const ppModerator = useHasFeatureRole('pp_moderator');
+  // After Momen Tumbuh, before the account and commerce entries.
+  const at = menuItems.findIndex((item) => item.key === '/users');
+  const items = [...menuItems.slice(0, at), ...ppMenu(ppContent, ppModerator), ...menuItems.slice(at)];
 
   const handleMenuClick = ({ key }: { key: string }) => {
     navigate(key);
@@ -135,8 +185,8 @@ export default function AppLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[selectedMenuKey(location.pathname)]}
-          defaultOpenKeys={['content', 'belajar', 'bh', 'report', 'momen']}
-          items={menuItems}
+          defaultOpenKeys={['content', 'belajar', 'bh', 'report', 'momen', 'pp']}
+          items={items}
           onClick={handleMenuClick}
         />
       </Sider>
