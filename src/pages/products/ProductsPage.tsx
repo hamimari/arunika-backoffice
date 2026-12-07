@@ -20,12 +20,15 @@ import { PlusOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { productsApi } from '../../api/admin';
-import type { Product, CreateProductInput, StrikeOverride } from '../../api/admin';
+import type { Product, CreateProductInput, StrikeOverride, PlaySyncStatus } from '../../api/admin';
+import { PlayPriceInfo, PlaySyncCell } from '../../components/PlaySync';
+import { PLAY_SYNC_LABELS, PRICE_LABEL } from '../../utils/playSync';
 import { arCardsApi, fairyTalesApi } from '../../api/content';
 import type { ColumnsType } from 'antd/es/table';
 import StrikePriceFields from '../../components/StrikePriceFields';
 import StrikePriceCell from '../../components/StrikePriceCell';
 import { formToOverride, overrideToForm, type StrikeFormValues } from '../../utils/strikePrice';
+import { isOnPriceStep, MAX_CART_TOTAL_IDR } from '../../utils/priceStep';
 
 const { Text, Link } = Typography;
 
@@ -36,9 +39,22 @@ interface ContentOption {
 
 const QUERY_KEY = ['products'];
 
+const PRICE_RULES = [
+  { required: true, message: 'Price is required' },
+  {
+    validator: (_: unknown, value: number | null | undefined) =>
+      value == null || isOnPriceStep(value)
+        ? Promise.resolve()
+        : Promise.reject(new Error('Harga harus kelipatan Rp 1.000 (mis. 1.000, 5.000, 15.000)')),
+  },
+];
+
+const PRICE_EXTRA = `Kelipatan Rp 1.000. Total keranjang maksimal Rp ${MAX_CART_TOTAL_IDR.toLocaleString('id-ID')}.`;
+
 export default function ProductsPage() {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
+  const [syncFilter, setSyncFilter] = useState<PlaySyncStatus | undefined>();
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [contentModalProduct, setContentModalProduct] = useState<Product | null>(null);
   const [editForm] = Form.useForm<{ price_idr: number; play_product_id?: string } & StrikeFormValues>();
@@ -138,8 +154,9 @@ export default function ProductsPage() {
   };
 
   const handleEditSubmit = async () => {
-    const values = await editForm.validateFields();
-    if (editingProduct) {
+    // The form shows field errors itself; a failed validation is not an error.
+    const values = await editForm.validateFields().catch(() => null);
+    if (values && editingProduct) {
       updateMutation.mutate({
         id: editingProduct.id,
         priceIdr: values.price_idr,
@@ -152,7 +169,8 @@ export default function ProductsPage() {
   };
 
   const handleSubmit = async () => {
-    const values = await form.validateFields();
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     const input: CreateProductInput = {
       feature_code: values.feature_code,
       price_idr: values.price_idr,
@@ -221,6 +239,13 @@ export default function ProductsPage() {
         ),
     },
     {
+      title: 'Sync Play',
+      key: 'play_sync',
+      render: (_: unknown, record: Product) => (
+        <PlaySyncCell item={record} kind="products" id={record.id} queryKey={QUERY_KEY} />
+      ),
+    },
+    {
       title: 'Harga coret',
       key: 'strike',
       render: (_: unknown, record: Product) => <StrikePriceCell item={record} />,
@@ -276,9 +301,22 @@ export default function ProductsPage() {
         </Button>
       </div>
 
+      <Select<PlaySyncStatus>
+        aria-label="Filter status sync"
+        placeholder="Semua status sync"
+        allowClear
+        style={{ width: 220, marginBottom: 16 }}
+        value={syncFilter}
+        onChange={setSyncFilter}
+        options={Object.entries(PLAY_SYNC_LABELS).map(([value, label]) => ({
+          value: value as PlaySyncStatus,
+          label,
+        }))}
+      />
+
       <Table<Product>
         rowKey="id"
-        dataSource={data}
+        dataSource={syncFilter ? data?.filter((p) => p.play_sync_status === syncFilter) : data}
         columns={columns}
         loading={isLoading}
         rowClassName={(record: Product) => (record.is_active ? '' : 'row-inactive')}
@@ -328,11 +366,9 @@ export default function ProductsPage() {
           )}
           <Form.Item
             name="price_idr"
-            label="Price (IDR)"
-            rules={[
-              { required: true, message: 'Price is required' },
-              { type: 'number', min: 1, message: 'Price must be a positive integer' },
-            ]}
+            label={PRICE_LABEL}
+            rules={PRICE_RULES}
+            extra={PRICE_EXTRA}
           >
             <InputNumber
               style={{ width: '100%' }}
@@ -364,11 +400,9 @@ export default function ProductsPage() {
         <Form form={editForm} layout="vertical">
           <Form.Item
             name="price_idr"
-            label="Price (IDR)"
-            rules={[
-              { required: true, message: 'Price is required' },
-              { type: 'number', min: 1, message: 'Price must be a positive integer' },
-            ]}
+            label={PRICE_LABEL}
+            rules={PRICE_RULES}
+            extra={PRICE_EXTRA}
           >
             <InputNumber
               style={{ width: '100%' }}
@@ -378,6 +412,16 @@ export default function ProductsPage() {
               parser={(v) => parseInt((v ?? '').replace(/,/g, ''), 10) as 1}
             />
           </Form.Item>
+          {editingProduct && (
+            <PlayPriceInfo
+              item={editingProduct}
+              canUse={isOnPriceStep}
+              onUsePlayPrice={(price) => {
+                editForm.setFieldValue('price_idr', price);
+                void handleEditSubmit();
+              }}
+            />
+          )}
           <Form.Item
             name="play_product_id"
             label="Play Product ID"

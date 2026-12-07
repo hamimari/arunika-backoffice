@@ -20,6 +20,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { premiumPackagesApi, productsApi, packageItemsApi } from '../../api/admin';
 import type { PremiumPackage, PremiumPackageInput, Product, StrikeOverride } from '../../api/admin';
+import { PlayPriceInfo, PlaySyncCell } from '../../components/PlaySync';
+import { PRICE_LABEL } from '../../utils/playSync';
 import StrikePriceFields from '../../components/StrikePriceFields';
 import StrikePriceCell from '../../components/StrikePriceCell';
 import { formToOverride, overrideToForm, type StrikeFormValues } from '../../utils/strikePrice';
@@ -162,6 +164,13 @@ export default function PremiumPackagesPage() {
       render: (v: string | null) =>
         v ? <Tag color="green">Mapped</Tag> : <Tag color="default">Unmapped</Tag>,
     },
+    {
+      title: 'Sync Play',
+      key: 'play_sync',
+      render: (_: unknown, record: PremiumPackage) => (
+        <PlaySyncCell item={record} kind="packages" id={record.id} queryKey={QUERY_KEY} />
+      ),
+    },
     { title: 'Badge', dataIndex: 'badge_label', key: 'badge_label' },
     {
       title: 'Best Value',
@@ -284,7 +293,7 @@ export default function PremiumPackagesPage() {
           </Form.Item>
           <Form.Item
             name="price_idr"
-            label="Price (IDR)"
+            label={PRICE_LABEL}
             rules={[
               { required: true, message: 'Price is required' },
               { type: 'number', min: 1, message: 'Price must be a positive integer' },
@@ -299,6 +308,16 @@ export default function PremiumPackagesPage() {
               onChange={(v) => setCurrentPrice(v ?? null)}
             />
           </Form.Item>
+          {editingPack && (
+            <PlayPriceInfo
+              item={editingPack}
+              onUsePlayPrice={(price) => {
+                form.setFieldValue('price_idr', price);
+                setCurrentPrice(price);
+                void handleSubmit();
+              }}
+            />
+          )}
           <StrikePriceFields price={currentPrice} allowInherit />
           <Form.Item name="type" label="Type" rules={[{ required: true, message: 'Type is required' }]}>
             <Select

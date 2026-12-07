@@ -73,7 +73,7 @@ describe('PremiumPackagesPage', () => {
     const modal = await screen.findByRole('dialog');
     await user.type(within(modal).getByLabelText('Name'), 'Paket Baru');
     await user.type(within(modal).getByLabelText('Subtitle'), 'Deskripsi baru');
-    await user.type(within(modal).getByLabelText('Price (IDR)'), '15000');
+    await user.type(within(modal).getByLabelText('Harga dibayar pengguna (termasuk PPN)'), '15000');
 
     // Ant Design Select: open the dropdown then pick "Content".
     await user.click(within(modal).getByLabelText('Type'));
@@ -109,7 +109,7 @@ describe('PremiumPackagesPage', () => {
     await user.type(within(modal).getByLabelText('Subtitle'), 'Deskripsi baru');
     await user.type(within(modal).getByLabelText('Description'), 'Deskripsi panjang untuk landing page');
     await user.type(within(modal).getByLabelText('Image URL'), 'https://example.com/img.jpg');
-    await user.type(within(modal).getByLabelText('Price (IDR)'), '15000');
+    await user.type(within(modal).getByLabelText('Harga dibayar pengguna (termasuk PPN)'), '15000');
 
     await user.click(within(modal).getByLabelText('Type'));
     const contentOption = await screen.findByTitle('Content');
@@ -166,7 +166,7 @@ describe('PremiumPackagesPage', () => {
     await user.type(within(modal).getByLabelText('Name'), 'Paket Baru');
     await user.type(within(modal).getByLabelText('Subtitle'), 'Deskripsi baru');
     await user.type(within(modal).getByLabelText('Play Product ID'), 'pack_baru_bundle');
-    await user.type(within(modal).getByLabelText('Price (IDR)'), '15000');
+    await user.type(within(modal).getByLabelText('Harga dibayar pengguna (termasuk PPN)'), '15000');
 
     await user.click(within(modal).getByLabelText('Type'));
     const contentOption = await screen.findByTitle('Content');

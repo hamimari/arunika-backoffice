@@ -23,8 +23,14 @@ import ArCardCategoriesPage from './pages/content/ArCardCategoriesPage';
 import DongengCategoriesPage from './pages/content/DongengCategoriesPage';
 import ProductsPage from './pages/products/ProductsPage';
 import OrdersPage from './pages/orders/OrdersPage';
+import StoreProductsPage from './pages/store-products/StoreProductsPage';
 import FeatureFlagsPage from './pages/settings/FeatureFlagsPage';
 import StrikePricePage from './pages/settings/StrikePricePage';
+import RolesPage from './pages/settings/RolesPage';
+import AngkaPage from './pages/angka/AngkaPage';
+import AngkaLevelEditorPage from './pages/angka/AngkaLevelEditorPage';
+import HurufListPage from './pages/huruf/HurufListPage';
+import HurufEditorPage from './pages/huruf/HurufEditorPage';
 
 function AppInit() {
   const initFromStorage = useAuthStore((s) => s.initFromStorage);
@@ -66,8 +72,14 @@ export default function App() {
             <Route path="packages" element={<PremiumPackagesPage />} />
             <Route path="products" element={<ProductsPage />} />
             <Route path="orders" element={<OrdersPage />} />
+            <Route path="store-products" element={<StoreProductsPage />} />
             <Route path="feature-flags" element={<FeatureFlagsPage />} />
             <Route path="strike-prices" element={<StrikePricePage />} />
+            <Route path="angka" element={<AngkaPage />} />
+            <Route path="angka/levels/:id" element={<AngkaLevelEditorPage />} />
+            <Route path="huruf" element={<HurufListPage />} />
+            <Route path="huruf/:id" element={<HurufEditorPage />} />
+            <Route path="settings/roles" element={<RolesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

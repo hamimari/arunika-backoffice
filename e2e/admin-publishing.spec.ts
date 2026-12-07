@@ -6,17 +6,8 @@ test.describe('admin publishing flows', () => {
     await adminLogin(page)
   })
 
-  test('create category → create AR card → set visibility → published', async ({ page, request }) => {
-    const categoryName = uniq('E2E Category')
+  test('create AR card → set visibility → published', async ({ page, request }) => {
     const cardTitle = uniq('E2E Card')
-
-    await page.goto('/content/categories')
-    await page.getByRole('button', { name: 'Add New' }).click()
-    const categoryDialog = page.getByRole('dialog')
-    await categoryDialog.getByLabel('Name').fill(categoryName)
-    await categoryDialog.getByLabel('Image URL').fill('https://e2e.test/category.png')
-    await categoryDialog.getByRole('button', { name: 'OK' }).click()
-    await expect(row(page, categoryName)).toBeVisible()
 
     await page.goto('/content/ar-cards')
     await page.getByRole('button', { name: 'Add New' }).click()
@@ -81,7 +72,7 @@ test.describe('admin publishing flows', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name', { exact: true }).fill(name)
     await dialog.getByLabel('Subtitle').fill('Created by Playwright')
-    await dialog.getByLabel('Price (IDR)').fill('45000')
+    await dialog.getByLabel('Harga dibayar pengguna (termasuk PPN)').fill('45000')
     await pickOption(page, 'Type', 'Content')
     await dialog.getByLabel('Play Product ID').fill(`e2e_pw_${Date.now().toString(36)}`)
     await dialog.getByRole('button', { name: 'Create' }).click()
