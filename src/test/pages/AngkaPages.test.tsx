@@ -348,8 +348,10 @@ describe('AngkaPage', () => {
     mockLists();
     renderAt('/angka');
     await screen.findByText('Hitung 1 sampai 10');
-    for (const b of screen.getAllByRole('button', { name: /Aksi lain/ })) expect(b).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Tambah level/ })).toBeEnabled();
+    // Label/text queries: *ByRole computes styles for every element and takes
+    // seconds per call on this table, enough to time out on CI.
+    for (const b of screen.getAllByLabelText(/Aksi lain/)) expect(b).toBeDisabled();
+    expect(screen.getByText('Tambah level').closest('button')).toBeEnabled();
   });
 
   it('shows numbers with audio, object, free and visibility switches', async () => {
