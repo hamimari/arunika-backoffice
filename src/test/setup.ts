@@ -32,6 +32,21 @@ if (!window.matchMedia) {
   }) as unknown as MediaQueryList;
 }
 
+// Empty the CSS antd injects. jsdom re-resolves every rule for each element when
+// *ByRole checks visibility, which costs seconds per query and times out on CI.
+// No test depends on these styles; inline styles still apply.
+const emptied = (node: Node | string) => {
+  if (node instanceof HTMLStyleElement) node.textContent = '';
+  return node;
+};
+const head = document.head;
+const appendChild = head.appendChild.bind(head);
+const insertBefore = head.insertBefore.bind(head);
+const prepend = head.prepend.bind(head);
+head.appendChild = <T extends Node>(node: T) => appendChild(emptied(node) as T);
+head.insertBefore = <T extends Node>(node: T, ref: Node | null) => insertBefore(emptied(node) as T, ref);
+head.prepend = (...nodes: (Node | string)[]) => prepend(...nodes.map(emptied));
+
 // message/notification/Modal.confirm render into React roots of their own, which
 // RTL's cleanup() never unmounts. Their timers and animations would keep
 // rendering after jsdom is gone, so turn motion off and close them per test.

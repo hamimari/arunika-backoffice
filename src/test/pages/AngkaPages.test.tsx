@@ -336,7 +336,8 @@ describe('AngkaPage', () => {
     const user = userEvent.setup();
     renderAt('/angka');
     await screen.findByText('Hitung 11 sampai 20');
-    await user.click(screen.getByRole('button', { name: 'Aksi lain Hitung 11 sampai 20' }));
+    // Label query: *ByRole on the whole table takes seconds.
+    await user.click(screen.getByLabelText('Aksi lain Hitung 11 sampai 20'));
     await user.click(await screen.findByText('Hapus'));
     await screen.findAllByText('Hapus Hitung 11 sampai 20?');
     await user.click(screen.getAllByRole('button', { name: 'Hapus' }).at(-1)!);
