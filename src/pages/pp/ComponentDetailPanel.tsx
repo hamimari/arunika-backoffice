@@ -196,7 +196,7 @@ export default function ComponentDetailPanel({ component, onSaved }: Props) {
           ))}
           <div>
             <div>Urutan</div>
-            <InputNumber aria-label="Urutan" value={form.sort} onChange={(v) => set({ sort: v ?? 0 })} />
+            <InputNumber aria-label="Urutan" min={0} max={32767} value={form.sort} onChange={(v) => set({ sort: v ?? 0 })} />
           </div>
         </Space>
         {TOGGLES.map((t) => (

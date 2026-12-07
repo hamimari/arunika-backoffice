@@ -121,6 +121,21 @@ describe('ppUtils', () => {
     expect(svgReasonText('brand_new')).toBe('Ditolak server (brand_new)');
     expect(packReasonText('missing_svg')).toBe('belum punya ilustrasi SVG');
     expect(packReasonText('doctype')).toBe('File berisi DOCTYPE');
+    expect(packReasonText('element:script')).toBe('Elemen <script> tidak diizinkan');
+    expect(packReasonText('template:DOC_BAD_REF')).toBe('dokumen template: ada rujukan yang tidak ditemukan');
+  });
+
+  // Every reason the backend's pack build and SVG check can answer.
+  it.each([
+    'missing_svg', 'unreadable_store', 'unreadable', 'hash_mismatch', 'too_large', 'not_svg', 'doctype',
+    'entity', 'cdata', 'malformed', 'processing_instruction', 'element:image', 'attr:onload', 'href', 'url',
+    'style', 'no_viewbox', 'too_many_elements', 'too_deep', 'template:DOC_BAD_JSON',
+    'template:DOC_UNKNOWN_COMPONENT', 'pack_too_large', 'too_many_entries',
+  ])('has readable text for pack reason %s', (reason) => {
+    const text = packReasonText(reason);
+    expect(text).not.toBe(reason);
+    expect(text).not.toContain('Ditolak server');
+    expect(text).not.toMatch(/DOC_|[a-z]_[a-z]/);
   });
 
   it('pre-checks SVG files and labels statuses', () => {

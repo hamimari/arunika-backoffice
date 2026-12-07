@@ -277,6 +277,24 @@ describe('PpKomponenPage', () => {
     await waitFor(() => expect(screen.getByTestId('pp-pack-check')).toHaveTextContent('Kolam: File berisi DOCTYPE'));
   });
 
+  it('words pack-level and template errors without a component name', async () => {
+    serve();
+    mock.onPost('/admin/pp/packs/validate').reply(200, {
+      data: {
+        ok: false, size_bytes: 4_000_000, unsafe_turned_on: [],
+        errors: [{ component_id: '', reason: 'pack_too_large' }, { component_id: 'sekolah_t', reason: 'template:DOC_LIMIT' }],
+      },
+    });
+    show();
+    await screen.findByTestId('pp-tile-kolam');
+    await userEvent.click(screen.getByRole('button', { name: 'Periksa paket' }));
+    const lines = within(await screen.findByTestId('pp-pack-check')).getAllByRole('listitem');
+    expect(lines.map((l) => l.textContent)).toEqual([
+      'Ukuran paket melebihi 3 MB',
+      'sekolah_t: dokumen template: melewati batas jumlah',
+    ]);
+  });
+
   it('reports a failed load and a failed check', async () => {
     mock.onGet('/admin/pp/components').reply(403, { code: 'ROLE_REQUIRED' });
     mock.onGet('/admin/pp/packs').reply(200, { data: [], total: 0 });

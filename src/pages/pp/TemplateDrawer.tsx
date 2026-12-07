@@ -102,7 +102,7 @@ export default function TemplateDrawer({ template, onClose, onSaved }: Props) {
           <span>sampai</span>
           <InputNumber aria-label="Usia sampai" min={2} max={12} value={form.age_max} onChange={(age_max) => set({ age_max })} />
           <span>Urutan</span>
-          <InputNumber aria-label="Urutan" value={form.sort} onChange={(v) => set({ sort: v ?? 0 })} />
+          <InputNumber aria-label="Urutan" min={0} max={32767} value={form.sort} onChange={(v) => set({ sort: v ?? 0 })} />
         </Space>
         <div>
           <div>Status</div>

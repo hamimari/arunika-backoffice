@@ -69,7 +69,8 @@ export default function HoldCard({ hold }: { hold: PpHold }) {
       void client.invalidateQueries({ queryKey: ['pp-stats'] });
     } catch (err) {
       message.error(errorText(err, 'Gagal menyimpan keputusan'));
-      if (errorBody(err).code === 'HOLD_DECIDED') {
+      // Decided by someone else, or the share ended meanwhile.
+      if (['HOLD_DECIDED', 'HOLD_NOT_FOUND'].includes(errorBody(err).code ?? '')) {
         void client.invalidateQueries({ queryKey: ['pp-holds'] });
         void client.invalidateQueries({ queryKey: ['pp-holds-count'] });
       }
