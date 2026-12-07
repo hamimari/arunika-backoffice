@@ -5,6 +5,8 @@ export interface AdminAccount {
   id: string;
   email: string;
   role: AdminRole;
+  /** Per-feature roles; absent when the server does not report them. */
+  feature_roles?: string[];
 }
 
 export interface AuditEntry {
