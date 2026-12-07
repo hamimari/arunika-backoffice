@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { authApi } from '../api/auth';
 import type { AdminRole } from '../api/auth';
+import { ppApi, type PpFeatureRole } from '../api/pp';
 import { setRoleListener } from '../api/client';
 
 interface AuthState {
@@ -9,6 +10,10 @@ interface AuthState {
   /** Null for a session from before roles existed; the backend still decides. */
   role: AdminRole | null;
   setRole: (role: AdminRole | null) => void;
+  /** Per-feature roles, asked from the server on each load; never stored. */
+  featureRoles: string[];
+  featureRolesLoaded: boolean;
+  loadFeatureRoles: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   initFromStorage: () => void;
@@ -23,10 +28,25 @@ interface AuthState {
 const storedToken = localStorage.getItem('admin_access_token');
 const storedRole = localStorage.getItem('admin_role') as AdminRole | null;
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   accessToken: storedToken,
   isAuthenticated: !!storedToken,
   role: storedRole,
+  featureRoles: [],
+  featureRolesLoaded: false,
+
+  loadFeatureRoles: async () => {
+    const adminId = localStorage.getItem('admin_id');
+    let roles: string[] = [];
+    try {
+      roles = (await ppApi.myFeatureRoles()) ?? [];
+    } catch {
+      // Fail closed: no roles, so the pages stay hidden.
+    }
+    // Ignore an answer that arrives after a logout or an account switch.
+    if (!get().isAuthenticated || localStorage.getItem('admin_id') !== adminId) return;
+    set({ featureRoles: roles, featureRolesLoaded: true });
+  },
 
   setRole: (role) => {
     if (role) localStorage.setItem('admin_role', role);
@@ -38,6 +58,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const token = localStorage.getItem('admin_access_token');
     const role = localStorage.getItem('admin_role') as AdminRole | null;
     set({ accessToken: token, isAuthenticated: !!token, role });
+    if (token) void get().loadFeatureRoles();
   },
 
   login: async (email, password) => {
@@ -46,7 +67,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem('admin_refresh_token', res.refresh_token);
     localStorage.setItem('admin_id', res.admin_id);
     if (res.role) localStorage.setItem('admin_role', res.role);
-    set({ accessToken: res.access_token, isAuthenticated: true, role: res.role ?? null });
+    set({
+      accessToken: res.access_token,
+      isAuthenticated: true,
+      role: res.role ?? null,
+      featureRoles: [],
+      featureRolesLoaded: false,
+    });
+    await get().loadFeatureRoles();
   },
 
   logout: async () => {
@@ -59,12 +87,21 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem('admin_refresh_token');
     localStorage.removeItem('admin_id');
     localStorage.removeItem('admin_role');
-    set({ accessToken: null, isAuthenticated: false, role: null });
+    set({
+      accessToken: null,
+      isAuthenticated: false,
+      role: null,
+      featureRoles: [],
+      featureRolesLoaded: false,
+    });
   },
 }));
 
 // A token refresh reports the admin's current role; mirror it here.
-setRoleListener((role) => useAuthStore.getState().setRole(role));
+setRoleListener((role) => {
+  useAuthStore.getState().setRole(role);
+  void useAuthStore.getState().loadFeatureRoles();
+});
 
 /**
  * Whether the signed-in admin may publish, hide, reorder, roll back and
@@ -72,3 +109,7 @@ setRoleListener((role) => useAuthStore.getState().setRole(role));
  * backend re-checks every publisher action against the database anyway.
  */
 export const useCanPublish = () => useAuthStore((s) => s.role !== 'editor');
+
+/** Whether the signed-in admin holds a per-feature role. The server decides. */
+export const useHasFeatureRole = (role: PpFeatureRole) =>
+  useAuthStore((s) => s.featureRoles.includes(role));
