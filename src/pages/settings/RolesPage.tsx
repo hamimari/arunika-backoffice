@@ -1,12 +1,18 @@
-import { Alert, Select, Table, Typography, message } from 'antd';
+import { Alert, Checkbox, Select, Table, Typography, message } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnsType } from 'antd/es/table';
 import { adminsApi, type AdminAccount } from '../../api/admins';
 import type { AdminRole } from '../../api/auth';
 import { errorCode } from '../../api/huruf';
-import { useCanPublish } from '../../store/authStore';
+import { ppApi, type PpFeatureRole } from '../../api/pp';
+import { useAuthStore, useCanPublish } from '../../store/authStore';
 
 const { Paragraph } = Typography;
+
+const FEATURE_ROLES: { role: PpFeatureRole; label: string }[] = [
+  { role: 'pp_content', label: 'Konten Peta (pp_content)' },
+  { role: 'pp_moderator', label: 'Moderator Peta (pp_moderator)' },
+];
 
 /** "Pengaturan & peran": who may only edit drafts and who may publish. */
 export default function RolesPage() {
@@ -28,6 +34,24 @@ export default function RolesPage() {
       ),
   });
 
+  const setFeatureRoles = useMutation({
+    mutationFn: ({ id, roles }: { id: string; roles: PpFeatureRole[] }) =>
+      ppApi.setFeatureRoles(id, roles),
+    onSuccess: async ({ id }) => {
+      message.success('Peran fitur disimpan');
+      if (id === localStorage.getItem('admin_id')) void useAuthStore.getState().loadFeatureRoles();
+      await queryClient.invalidateQueries({ queryKey: ['admins'] });
+    },
+    onError: (err) =>
+      message.error(
+        errorCode(err) === 'ROLE_REQUIRED'
+          ? 'Hanya Publisher yang bisa mengubah peran'
+          : 'Gagal mengubah peran fitur',
+      ),
+  });
+
+  const unknown = data?.some((a) => !a.feature_roles);
+
   const columns: ColumnsType<AdminAccount> = [
     { title: 'Email', dataIndex: 'email', key: 'email' },
     {
@@ -48,6 +72,30 @@ export default function RolesPage() {
         />
       ),
     },
+    {
+      title: 'Peta Petualangan',
+      key: 'feature_roles',
+      render: (_: unknown, a: AdminAccount) =>
+        FEATURE_ROLES.map(({ role, label }) => (
+          <Checkbox
+            key={role}
+            aria-label={`${role} untuk ${a.email}`}
+            checked={a.feature_roles?.includes(role) ?? false}
+            // The save replaces the whole set, so it needs the current one.
+            disabled={!canPublish || !a.feature_roles || setFeatureRoles.isPending}
+            onChange={(e) =>
+              setFeatureRoles.mutate({
+                id: a.id,
+                roles: FEATURE_ROLES.map((f) => f.role).filter((r) =>
+                  r === role ? e.target.checked : a.feature_roles!.includes(r),
+                ),
+              })
+            }
+          >
+            {label}
+          </Checkbox>
+        )),
+    },
   ];
 
   return (
@@ -63,6 +111,14 @@ export default function RolesPage() {
           showIcon
           style={{ marginBottom: 16 }}
           title="Hanya Publisher yang bisa mengubah peran."
+        />
+      )}
+      {unknown && (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="Server belum melaporkan peran Peta Petualangan, jadi belum bisa diubah di sini."
         />
       )}
       <Table rowKey="id" columns={columns} dataSource={data ?? []} loading={isLoading} pagination={false} />
