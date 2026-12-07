@@ -59,7 +59,7 @@ jobs:
         run: npm run coverage:ratchet
 
       - name: Report results
-        uses: dorny/test-reporter@v1
+        uses: dorny/test-reporter@v2
         # Annotate the diff even when the suite failed — that is when it matters.
         if: always()
         with:
