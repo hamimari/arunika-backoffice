@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import ContentTable from '../../components/ContentTable';
 import AccessCell from '../../components/AccessCell';
 import AccessField from '../../components/AccessField';
+import ArCardContentFields from '../../components/content/ArCardContentFields';
+import { toFacts } from '../../components/content/arCardContent';
 import { arCardsApi, arCardCategoriesApi } from '../../api/content';
 import { useContentPage } from '../../hooks/useContentPage';
 import type { ColumnsType } from 'antd/es/table';
@@ -55,10 +57,13 @@ export default function ArCardsPage() {
     .map((c) => ({ value: c.id, label: c.name }));
 
   const handleSave = async () => {
-    const values = await form.validateFields();
+    // The form shows what is wrong; there is nothing more to do here.
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     // Category columns are nullable UUIDs: send null for "no category", never ''.
     values.category_id = values.category_id || null;
     values.sub_category_id = values.sub_category_id || null;
+    values.facts = toFacts(values.facts);
     // Saving a card never changes its access (the backend ignores is_free on
     // update), so a changed Access is applied through its own endpoint first.
     const item = ctx.editItem as ArCard | null;
@@ -86,7 +91,8 @@ export default function ArCardsPage() {
         onSearch={ctx.setSearch}
         onPageChange={ctx.onPageChange}
         onAdd={() => { form.resetFields(); form.setFieldsValue({ is_free: true }); ctx.onAdd(); }}
-        onEdit={(item) => { form.setFieldsValue(item); ctx.onEdit(item); }}
+        // Reset first: a card without a value must not keep the previous card's.
+        onEdit={(item) => { form.resetFields(); form.setFieldsValue(item); ctx.onEdit(item); }}
         onDelete={ctx.onDelete}
         onToggleVisibility={ctx.onToggleVisibility}
         onSetFree={ctx.onSetFree}
@@ -144,6 +150,7 @@ export default function ArCardsPage() {
               />
             </Form.Item>
           )}
+          <ArCardContentFields />
           <AccessField hasProduct={(ctx.editItem as ArCard | null)?.price_idr != null} />
         </Form>
       </Modal>
