@@ -15,6 +15,14 @@ interface ContentApiModule {
   setFree?: (id: string, isFree: boolean) => Promise<unknown>;
 }
 
+/** Says why a save was refused. Only a 400 carries a message written for the
+ *  admin; other errors stay generic. */
+function saveError(fallback: string, err: unknown): string {
+  const res = (err as { response?: { status?: number; data?: { error?: unknown } } }).response;
+  const reason = res?.status === 400 ? res.data?.error : undefined;
+  return typeof reason === 'string' ? `${fallback}: ${reason}` : fallback;
+}
+
 export function useContentPage(key: string, api: ContentApiModule) {
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
@@ -33,13 +41,13 @@ export function useContentPage(key: string, api: ContentApiModule) {
   const createMutation = useMutation({
     mutationFn: (data: unknown) => api.create(data),
     onSuccess: () => { invalidate(); message.success('Created'); setModalOpen(false); },
-    onError: () => message.error('Failed to create'),
+    onError: (err) => message.error(saveError('Failed to create', err)),
   });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: unknown }) => api.update(id, data),
     onSuccess: () => { invalidate(); message.success('Updated'); setModalOpen(false); },
-    onError: () => message.error('Failed to update'),
+    onError: (err) => message.error(saveError('Failed to update', err)),
   });
 
   const deleteMutation = useMutation({
