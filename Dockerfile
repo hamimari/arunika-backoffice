@@ -18,7 +18,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 # ─── Stage 2: Serve ───────────────────────────────────────────────────────────
-FROM nginx:1.27-alpine
+FROM nginx:1.29-alpine
 
 # Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
