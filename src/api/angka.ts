@@ -61,7 +61,7 @@ export interface AngkaNumberContent {
   tebalkan?: AngkaTebalkan;
 }
 
-/** One Kenal Angka number (0–20), with its draft: the tab edits inline. */
+/** One Kenal Angka number (0–99), with its draft: the tab edits inline. */
 export interface AngkaNumberRow extends AdminStatus {
   value: number;
   name: string;
@@ -198,6 +198,8 @@ export const angkaApi = {
   },
   numbers: {
     list: (): Promise<AngkaNumberRow[]> => api.get('/admin/angka/numbers').then(data<AngkaNumberRow[]>),
+    create: (value: number): Promise<AngkaNumberRow> =>
+      api.post('/admin/angka/numbers', { value }).then(data<AngkaNumberRow>),
     saveDraft: (value: number, draft: AngkaNumberContent, draftRev: number): Promise<AngkaNumberRow> =>
       api.put(`/admin/angka/numbers/${value}/draft`, { draft, draft_rev: draftRev }).then(data<AngkaNumberRow>),
     publish: (value: number) => api.post(`/admin/angka/numbers/${value}/publish`),

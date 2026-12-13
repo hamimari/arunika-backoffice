@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Divider, Drawer, Form, Input, Segmented, Select, Space, Switch, Typography, message } from 'antd';
+import { Alert, Button, Divider, Drawer, Form, Input, Segmented, Select, Space, Switch, Typography, message } from 'antd';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   angkaApi,
@@ -15,7 +15,7 @@ import { useCanPublish } from '../../store/authStore';
 import AssetField from '../../components/content/AssetField';
 import StrokeEditor from '../huruf/StrokeEditor';
 import TracingGuide from '../huruf/TracingGuide';
-import { angkaFieldErrorText } from './angkaUtils';
+import { angkaFieldErrorText, digitsNotReady, digitsOf } from './angkaUtils';
 
 const { Text } = Typography;
 
@@ -36,12 +36,14 @@ const defaultTebalkan = (): AngkaTebalkan => ({
 
 interface Props {
   number: AngkaNumberRow | null;
+  /** All numbers, to tell whether a two-digit number's digits are ready. */
+  numbers: AngkaNumberRow[];
   objects: AngkaObjectRow[];
   onClose: () => void;
 }
 
 /** Edit one Kenal Angka number: its name, audio and the object on its card. */
-export default function NumberDrawer({ number, objects, onClose }: Props) {
+export default function NumberDrawer({ number, numbers, objects, onClose }: Props) {
   return (
     <Drawer
       title={number ? `Angka ${number.value}` : 'Angka'}
@@ -51,7 +53,13 @@ export default function NumberDrawer({ number, objects, onClose }: Props) {
       destroyOnHidden
     >
       {number && (
-        <NumberForm key={`${number.value}-${number.draft_rev}`} initial={number} objects={objects} onClose={onClose} />
+        <NumberForm
+          key={`${number.value}-${number.draft_rev}`}
+          initial={number}
+          numbers={numbers}
+          objects={objects}
+          onClose={onClose}
+        />
       )}
     </Drawer>
   );
@@ -59,10 +67,12 @@ export default function NumberDrawer({ number, objects, onClose }: Props) {
 
 function NumberForm({
   initial,
+  numbers,
   objects,
   onClose,
 }: {
   initial: AngkaNumberRow;
+  numbers: AngkaNumberRow[];
   objects: AngkaObjectRow[];
   onClose: () => void;
 }) {
@@ -148,6 +158,22 @@ function NumberForm({
           }))}
         />
       </Form.Item>
+      {!digit && (
+        <>
+          <Divider titlePlacement="start">Tebalkan</Divider>
+          <Text>
+            Ditebalkan dari angka {digitsOf(initial.value).join(' lalu ')}. Tidak perlu digambar.
+          </Text>
+          {digitsNotReady(initial.value, numbers).length > 0 && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ margin: '8px 0 16px' }}
+              message={`Terbitkan tebalkan angka ${digitsNotReady(initial.value, numbers).join(' dan ')} dulu.`}
+            />
+          )}
+        </>
+      )}
       {digit && (
         <>
           <Divider titlePlacement="start">Tebalkan</Divider>
@@ -162,7 +188,7 @@ function NumberForm({
               <div>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   Garis panduan pada grid 300 × 300. Urutan garis menentukan nomor titik di aplikasi.
-                  {initial.value === 0 && ' Angka 10 ditebalkan sebagai 1 lalu 0, jadi butuh keduanya.'}
+                  {' Angka dua digit memakai garis ini juga.'}
                 </Text>
               </div>
               {errors['tebalkan.enabled'] && <Text type="danger">{errors['tebalkan.enabled']}</Text>}

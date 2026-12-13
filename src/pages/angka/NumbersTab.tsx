@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Button, Switch, Table, Typography, message } from 'antd';
-import { PlayCircleFilled, SoundOutlined } from '@ant-design/icons';
+import { Button, InputNumber, Modal, Space, Switch, Table, Typography, message } from 'antd';
+import { PlayCircleFilled, PlusOutlined, SoundOutlined } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ColumnsType } from 'antd/es/table';
 import { angkaApi, type AngkaNumberRow, type AngkaObjectRow } from '../../api/angka';
@@ -9,7 +9,7 @@ import { mediaUrl } from '../../api/client';
 import { useCanPublish } from '../../store/authStore';
 import StatusTag from '../../components/content/StatusTag';
 import NumberDrawer from './NumberDrawer';
-import { ANGKA_BLUE, angkaFieldErrorText } from './angkaUtils';
+import { ANGKA_BLUE, ANGKA_MAX_NUMBER, angkaFieldErrorText, digitsNotReady, digitsOf } from './angkaUtils';
 
 const { Text, Paragraph } = Typography;
 
@@ -19,12 +19,13 @@ interface Props {
   loading: boolean;
 }
 
-/** "Kenal Angka": numbers 0–20 with their audio, object, free flag and
+/** "Kenal Angka": numbers 0–99 with their audio, object, free flag and
  *  visibility. "Tampil di aplikasi" publishes, hides or unhides. */
 export default function NumbersTab({ numbers, objects, loading }: Props) {
   const canPublish = useCanPublish();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<AngkaNumberRow | null>(null);
+  const [adding, setAdding] = useState<number | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['angka-numbers'] });
 
@@ -55,6 +56,25 @@ export default function NumbersTab({ numbers, objects, loading }: Props) {
     onSuccess: () => void refresh(),
     onError: (err, { n }) => failed(err, n),
   });
+
+  const add = useMutation({
+    mutationFn: (value: number) => angkaApi.numbers.create(value),
+    onSuccess: (row) => {
+      setAdding(null);
+      setEditing(row);
+      void refresh();
+    },
+    onError: (err, value) => {
+      const code = errorCode(err);
+      if (code === 'NUMBER_EXISTS') message.error(`Angka ${value} sudah ada`);
+      else if (code === 'NUMBER_OUT_OF_RANGE') message.error(`Angka harus 0 sampai ${ANGKA_MAX_NUMBER}`);
+      else message.error('Gagal menambah angka');
+    },
+  });
+
+  // The number after the highest one, while there is room.
+  const highest = Math.max(-1, ...numbers.map((n) => n.value));
+  const next = Math.min(highest + 1, ANGKA_MAX_NUMBER);
 
   const play = (url: string) => {
     audio.current?.pause();
@@ -110,15 +130,18 @@ export default function NumbersTab({ numbers, objects, loading }: Props) {
     {
       title: 'Tebalkan',
       key: 'tracing',
-      width: 100,
-      render: (_: unknown, n: AngkaNumberRow) =>
-        n.value > 9 ? (
-          <Text type="secondary">—</Text>
-        ) : n.tracing_enabled ? (
-          `${n.stroke_count} garis`
+      width: 150,
+      render: (_: unknown, n: AngkaNumberRow) => {
+        if (n.value <= 9) {
+          return n.tracing_enabled ? `${n.stroke_count} garis` : <Text type="secondary">Mati</Text>;
+        }
+        const missing = digitsNotReady(n.value, numbers);
+        return missing.length ? (
+          <Text type="warning">Angka {missing.join(' dan ')} belum siap</Text>
         ) : (
-          <Text type="secondary">Mati</Text>
-        ),
+          <Text type="secondary">Dari {digitsOf(n.value).join(' + ')}</Text>
+        );
+      },
     },
     {
       title: 'Gratis',
@@ -176,10 +199,42 @@ export default function NumbersTab({ numbers, objects, loading }: Props) {
       <Paragraph type="secondary">
         Isi suara lewat <b>Tambah suara</b> atau <b>Edit</b>, lalu <b>Terbitkan</b>. Suara tiap angka juga dipakai untuk
         menghitung bersama di level, jadi terbitkan suara semua angka sampai jumlah paling banyak di level. Angka yang
-        disembunyikan tidak tampil di kartu Kenal Angka, tapi suaranya tetap dipakai.
+        disembunyikan tidak tampil di kartu Kenal Angka, tapi suaranya tetap dipakai. Angka dua digit ditebalkan dari
+        garis kedua digitnya, jadi tidak perlu digambar.
       </Paragraph>
+      <Button
+        icon={<PlusOutlined />}
+        type="primary"
+        style={{ marginBottom: 12 }}
+        disabled={highest >= ANGKA_MAX_NUMBER}
+        onClick={() => setAdding(next)}
+      >
+        Tambah angka
+      </Button>
       <Table rowKey="value" columns={columns} dataSource={numbers} loading={loading} pagination={false} size="middle" />
-      <NumberDrawer number={editing} objects={objects} onClose={() => setEditing(null)} />
+      <NumberDrawer number={editing} numbers={numbers} objects={objects} onClose={() => setEditing(null)} />
+      <Modal
+        title="Tambah angka"
+        open={adding !== null}
+        okText="Tambah"
+        cancelText="Batal"
+        confirmLoading={add.isPending}
+        onOk={() => adding !== null && add.mutate(adding)}
+        onCancel={() => setAdding(null)}
+        destroyOnHidden
+      >
+        <Space direction="vertical">
+          <InputNumber
+            aria-label="Angka baru"
+            min={0}
+            max={ANGKA_MAX_NUMBER}
+            precision={0}
+            value={adding}
+            onChange={(v) => setAdding(v)}
+          />
+          <Text type="secondary">Sampai {ANGKA_MAX_NUMBER}. Setelah ditambah, isi nama, suara, dan benda.</Text>
+        </Space>
+      </Modal>
     </>
   );
 }
