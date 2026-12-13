@@ -438,7 +438,7 @@ describe('Tebalkan angka', () => {
     expect(tb.feedback.title).toBe('Hebat!');
   });
 
-  it('shows no tracing for numbers above 9', async () => {
+  it('offers no drawing tool for numbers above 9', async () => {
     mockLists();
     mock.onGet('/admin/angka/numbers').reply(200, { data: [number(12)] });
     const user = userEvent.setup();
@@ -447,6 +447,54 @@ describe('Tebalkan angka', () => {
     await user.click(within(row).getByRole('button', { name: 'Edit' }));
     await screen.findByLabelText('Nama angka');
     expect(screen.queryByRole('switch', { name: 'Aktifkan tebalkan' })).not.toBeInTheDocument();
+  });
+
+  it('says which digits a two-digit number is traced from', async () => {
+    mockLists();
+    const ready = { tracing_enabled: true, status: 'published' as const };
+    mock.onGet('/admin/angka/numbers').reply(200, {
+      data: [number(2, ready), number(3, { tracing_enabled: false }), number(22), number(23)],
+    });
+    const user = userEvent.setup();
+    renderAt('/angka?tab=numbers');
+    const twentyTwo = (await screen.findByText('n22')).closest('tr')!;
+    expect(within(twentyTwo).getByText('Dari 2 + 2')).toBeInTheDocument();
+    const row = screen.getByText('n23').closest('tr')!;
+    expect(within(row).getByText('Angka 3 belum siap')).toBeInTheDocument();
+
+    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('Ditebalkan dari angka 2 lalu 3. Tidak perlu digambar.')).toBeInTheDocument();
+    expect(screen.getByText(/Terbitkan tebalkan angka 3 dulu/)).toBeInTheDocument();
+  });
+
+  it('adds the next number and opens it to fill in', async () => {
+    mockLists();
+    mock.onPost('/admin/angka/numbers').reply(() => {
+      mock.onGet('/admin/angka/numbers').reply(200, { data: [...numbers, number(8)] });
+      return [201, { data: number(8) }];
+    });
+    const user = userEvent.setup();
+    renderAt('/angka?tab=numbers');
+    await screen.findByText('tujuh');
+    await user.click(screen.getByRole('button', { name: /Tambah angka/ }));
+    expect(await screen.findByRole('spinbutton', { name: 'Angka baru' })).toHaveValue('8');
+    await user.click(screen.getByRole('button', { name: 'Tambah' }));
+    await waitFor(() => expect(mock.history.post).toHaveLength(1));
+    expect(JSON.parse(mock.history.post[0].data as string)).toEqual({ value: 8 });
+    expect(await screen.findByLabelText('Nama angka')).toBeInTheDocument();
+  });
+
+  it('says why a number could not be added', async () => {
+    mockLists();
+    mock.onPost('/admin/angka/numbers').reply(409, { code: 'NUMBER_EXISTS', error: 'exists' });
+    const user = userEvent.setup();
+    renderAt('/angka?tab=numbers');
+    await screen.findByText('tujuh');
+    await user.click(screen.getByRole('button', { name: /Tambah angka/ }));
+    const input = await screen.findByRole('spinbutton', { name: 'Angka baru' });
+    fireEvent.change(input, { target: { value: '7' } });
+    await user.click(screen.getByRole('button', { name: 'Tambah' }));
+    expect(await screen.findByText('Angka 7 sudah ada')).toBeInTheDocument();
   });
 
   it('words tracing errors', () => {

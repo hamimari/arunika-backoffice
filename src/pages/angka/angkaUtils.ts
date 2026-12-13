@@ -194,3 +194,17 @@ export function changeWarnings(l: AngkaLevelRow, prev?: AngkaLevelRow): string[]
   if (l.changes.length === 0) out.push('Sama dengan level sebelumnya');
   return out;
 }
+
+export const ANGKA_MAX_NUMBER = 99;
+
+/** The digits a two-digit number is traced from, tens first. */
+export const digitsOf = (value: number) => [Math.floor(value / 10), value % 10];
+
+/** Which of those digits the app can't trace yet: unpublished or tracing off. */
+export const digitsNotReady = (
+  value: number,
+  numbers: { value: number; status: string; tracing_enabled: boolean }[],
+) =>
+  [...new Set(digitsOf(value))].filter(
+    (d) => !numbers.some((n) => n.value === d && n.status === 'published' && n.tracing_enabled),
+  );
