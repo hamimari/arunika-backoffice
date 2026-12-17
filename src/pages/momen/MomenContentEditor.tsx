@@ -45,6 +45,7 @@ const EMPTY: MomenPayloads = {
   reminder: { trigger: 'monthly', text: '', min_months: 1, max_months: 24, cap_days: 28, send_hour: 9 },
   map_theme: {
     year: 1, name: '', landmark_label: '', sky: '#CFEAF7', path: '#F6E6C8', path_edge: '#E9D3AE', path_done: '#F3C99A',
+    ink: '#3F7A1F', chip: '#FFFFFF', label_y: 262,
     scenery_url: '', cloud_url: '', butterfly_url: '', balloons_url: '', landmark_url: '',
   },
   theme: { key: '', name: '', bg: '#FFF8F1', ink: '#231F1C', accent: '#C8581A', sticker_set: 'angka', tier: 'free' },
@@ -120,13 +121,13 @@ function Preview({ type, payload }: { type: MomenContentType; payload: MomenPayl
     return (
       <Phone bg={p.sky}>
         <div style={{ position: 'relative', height: 360, overflow: 'hidden', margin: -16, borderRadius: 24 }}>
-          {p.scenery_url && <img alt="Pemandangan" src={p.scenery_url} style={{ width: '100%', display: 'block' }} />}
-          {p.landmark_url && <img alt="Tujuan" src={p.landmark_url} style={{ position: 'absolute', top: 70, left: 110, width: 60 }} />}
-          <div style={{ position: 'absolute', top: 130, left: 0, right: 0, textAlign: 'center', fontWeight: 700 }}>{p.landmark_label}</div>
-          <div style={{ position: 'absolute', top: 150, left: 115, width: 50, bottom: 0, background: p.path, border: `4px solid ${p.path_edge}`, borderRadius: 25 }} />
-          <div style={{ position: 'absolute', top: 270, left: 119, width: 42, bottom: 0, background: p.path_done, borderRadius: 25 }} />
-          <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', gap: 8 }}>
-            {MAP_IMAGES.slice(2).map(([k, , alt]) => (p[k] ? <img key={k} alt={alt} src={p[k]} style={{ height: 24 }} /> : null))}
+          <div style={{ position: 'relative', width: '100%', aspectRatio: '390 / 1640' }}>
+            {MAP_IMAGES.map(([k, , alt]) =>
+              p[k] ? <img key={k} alt={alt} src={p[k]} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} /> : null,
+            )}
+            <div style={{ position: 'absolute', top: `${(p.label_y / 1640) * 100}%`, left: 0, right: 0, textAlign: 'center' }}>
+              <span style={{ background: p.chip, color: p.ink, fontWeight: 700, fontSize: 11, padding: '3px 10px', borderRadius: 999 }}>{p.landmark_label}</span>
+            </div>
           </div>
         </div>
       </Phone>
@@ -378,6 +379,9 @@ export default function MomenContentEditor({
               </Form.Item>
               <Form.Item label="Teks tujuan" htmlFor="m-mlabel" {...err('landmark_label')}>
                 <Input id="m-mlabel" maxLength={40} value={map.landmark_label} onChange={(e) => set({ landmark_label: e.target.value })} />
+              </Form.Item>
+              <Form.Item label="Tinggi teks tujuan" htmlFor="m-mly" {...err('label_y')}>
+                <InputNumber id="m-mly" min={100} max={400} value={map.label_y} onChange={(v) => set({ label_y: v ?? 262 })} />
               </Form.Item>
               {MAP_COLORS.map(([k, label]) => (
                 <Form.Item key={k} label={label} {...err(k)}>

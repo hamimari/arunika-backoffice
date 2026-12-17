@@ -49,6 +49,12 @@ export interface MapThemePayload {
   path: string;
   path_edge: string;
   path_done: string;
+  /** Text of the year badge and the landmark label. */
+  ink: string;
+  /** Background of the badge and the label. */
+  chip: string;
+  /** Where the landmark label sits on the 390 x 1640 grid (100 to 400). */
+  label_y: number;
   scenery_url: string;
   cloud_url: string;
   butterfly_url: string;

@@ -96,14 +96,16 @@ export const MAP_COLORS = [
   ['path', 'Warna jalan'],
   ['path_edge', 'Warna tepi jalan'],
   ['path_done', 'Warna jalan yang sudah dilewati'],
+  ['ink', 'Warna teks label'],
+  ['chip', 'Warna latar label'],
 ] as const;
 
 export const MAP_IMAGES = [
   ['scenery_url', 'Gambar pemandangan', 'Pemandangan'],
+  ['cloud_url', 'Lapisan bergeser (awan, ombak)', 'Awan'],
+  ['butterfly_url', 'Lapisan mengepak (kupu-kupu, burung)', 'Kupu-kupu'],
+  ['balloons_url', 'Lapisan mengambang (balon, perahu)', 'Balon'],
   ['landmark_url', 'Gambar tujuan', 'Tujuan'],
-  ['balloons_url', 'Gambar balon', 'Balon'],
-  ['cloud_url', 'Gambar awan', 'Awan'],
-  ['butterfly_url', 'Gambar kupu-kupu', 'Kupu-kupu'],
 ] as const;
 
 /** The sample child in every preview. */

@@ -26,12 +26,12 @@ const reminder: MomenContentItem = {
   ...base, id: 'r1', type: 'reminder',
   payload: { trigger: 'monthly', text: '{nama} genap {n} bulan hari ini!', min_months: 1, max_months: 24, cap_days: 28, send_hour: 9 },
 };
-const counts = { idea: 8, event: 8, reminder: 4, theme: 6, map_theme: 2 };
+const counts = { idea: 8, event: 8, reminder: 4, theme: 6, map_theme: 8 };
 const media = 'https://media.haloarunika.com/momen/map/year-1';
 const mapTheme: MomenContentItem = {
   ...base, id: 'm1', type: 'map_theme',
   payload: {
-    year: 1, name: 'Kebun', landmark_label: 'Ulang tahun ke-1', sky: '#CFEAF7', path: '#F6E6C8', path_edge: '#E9D3AE', path_done: '#F3C99A',
+    year: 1, name: 'Kebun', landmark_label: 'Ulang tahun ke-1', sky: '#CFEAF7', path: '#F6E6C8', path_edge: '#E9D3AE', path_done: '#F3C99A', ink: '#3F7A1F', chip: '#FFFFFF', label_y: 262,
     scenery_url: `${media}/scenery.svg`, cloud_url: `${media}/cloud.svg`, butterfly_url: `${media}/butterfly.svg`,
     balloons_url: `${media}/balloons.svg`, landmark_url: `${media}/landmark.svg`,
   },
@@ -76,7 +76,7 @@ describe('MomenKontenPage', () => {
     serve();
     mock.onPut('/admin/momen/content/m1').reply(200, { data: mapTheme });
     show();
-    await userEvent.click(await screen.findByText('Tema peta (2)'));
+    await userEvent.click(await screen.findByText('Tema peta (8)'));
     expect(await screen.findByText('Tahun 1')).toBeInTheDocument();
     await userEvent.click(screen.getByText('Kebun'));
     expect(await screen.findByAltText('Pemandangan')).toHaveAttribute('src', `${media}/scenery.svg`);
@@ -87,6 +87,25 @@ describe('MomenKontenPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
     await waitFor(() => expect(mock.history.put).toHaveLength(1));
     expect(JSON.parse(mock.history.put[0].data).payload.scenery_url).toBe('https://media.haloarunika.com/x.svg');
+  });
+
+  it('edits where the landmark label sits and the colour of its text', async () => {
+    serve();
+    mock.onPut('/admin/momen/content/m1').reply(200, { data: mapTheme });
+    show();
+    await userEvent.click(await screen.findByText('Tema peta (8)'));
+    await userEvent.click(await screen.findByText('Kebun'));
+    const y = await screen.findByLabelText('Tinggi teks tujuan');
+    expect(y).toHaveValue('262');
+    await userEvent.clear(y);
+    await userEvent.type(y, '230');
+    expect(screen.getByText('#3F7A1F')).toBeInTheDocument();
+    expect(screen.getByText('Warna teks label')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    await waitFor(() => expect(mock.history.put).toHaveLength(1));
+    const sent = JSON.parse(mock.history.put[0].data).payload;
+    expect(sent.label_y).toBe(230);
+    expect(sent.ink).toBe('#3F7A1F');
   });
 
   it('edits the month an event is flagged on the map', async () => {
