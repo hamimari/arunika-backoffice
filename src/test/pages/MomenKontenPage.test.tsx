@@ -26,7 +26,20 @@ const reminder: MomenContentItem = {
   ...base, id: 'r1', type: 'reminder',
   payload: { trigger: 'monthly', text: '{nama} genap {n} bulan hari ini!', min_months: 1, max_months: 24, cap_days: 28, send_hour: 9 },
 };
-const counts = { idea: 8, event: 8, reminder: 4, theme: 6 };
+const counts = { idea: 8, event: 8, reminder: 4, theme: 6, map_theme: 2 };
+const media = 'https://media.haloarunika.com/momen/map/year-1';
+const mapTheme: MomenContentItem = {
+  ...base, id: 'm1', type: 'map_theme',
+  payload: {
+    year: 1, name: 'Kebun', landmark_label: 'Ulang tahun ke-1', sky: '#CFEAF7', path: '#F6E6C8', path_edge: '#E9D3AE', path_done: '#F3C99A',
+    scenery_url: `${media}/scenery.svg`, cloud_url: `${media}/cloud.svg`, butterfly_url: `${media}/butterfly.svg`,
+    balloons_url: `${media}/balloons.svg`, landmark_url: `${media}/landmark.svg`,
+  },
+};
+const tedhak: MomenContentItem = {
+  ...base, id: 'e1', type: 'event',
+  payload: { key: 'tedhak_siten', name: 'Tedhak siten', when_label: 'sekitar 7–8 bulan', note: '', illustration_asset_id: null, month: 7 },
+};
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,7 +49,12 @@ function show() {
 function serve() {
   mock.onGet('/admin/momen/content').reply((c) => [
     200,
-    { data: { items: c.params.type === 'reminder' ? [reminder] : [idea], counts } },
+    {
+      data: {
+        items: ({ reminder: [reminder], map_theme: [mapTheme], event: [tedhak] } as Record<string, MomenContentItem[]>)[c.params.type] ?? [idea],
+        counts,
+      },
+    },
   ]);
 }
 
@@ -52,6 +70,37 @@ describe('MomenKontenPage', () => {
     expect(screen.getByText('Pengingat (4)')).toBeInTheDocument();
     expect(screen.getByText('Tema kartu (6)')).toBeInTheDocument();
     expect(screen.getByText(/Backoffice tidak punya akses ke foto/)).toBeInTheDocument();
+  });
+
+  it('lists map themes per year and previews the landscape', async () => {
+    serve();
+    mock.onPut('/admin/momen/content/m1').reply(200, { data: mapTheme });
+    show();
+    await userEvent.click(await screen.findByText('Tema peta (2)'));
+    expect(await screen.findByText('Tahun 1')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Kebun'));
+    expect(await screen.findByAltText('Pemandangan')).toHaveAttribute('src', `${media}/scenery.svg`);
+    const url = screen.getByLabelText('Gambar pemandangan');
+    await userEvent.clear(url);
+    await userEvent.type(url, 'https://media.haloarunika.com/x.svg');
+    expect(screen.getByAltText('Pemandangan')).toHaveAttribute('src', 'https://media.haloarunika.com/x.svg');
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    await waitFor(() => expect(mock.history.put).toHaveLength(1));
+    expect(JSON.parse(mock.history.put[0].data).payload.scenery_url).toBe('https://media.haloarunika.com/x.svg');
+  });
+
+  it('edits the month an event is flagged on the map', async () => {
+    serve();
+    mock.onPut('/admin/momen/content/e1').reply(200, { data: tedhak });
+    show();
+    await userEvent.click(await screen.findByText('Acara dan tradisi (8)'));
+    await userEvent.click(await screen.findByText('Tedhak siten'));
+    const month = await screen.findByLabelText('Bulan di peta');
+    expect(month).toHaveValue('7');
+    await userEvent.clear(month);
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }));
+    await waitFor(() => expect(mock.history.put).toHaveLength(1));
+    expect(JSON.parse(mock.history.put[0].data).payload.month).toBeNull();
   });
 
   it('previews the monthly reminder', async () => {

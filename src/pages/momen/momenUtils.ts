@@ -15,6 +15,7 @@ export const TYPE_LABELS: Record<MomenContentType, string> = {
   event: 'Acara dan tradisi',
   reminder: 'Pengingat',
   theme: 'Tema kartu',
+  map_theme: 'Tema peta',
 };
 
 export const ADD_LABELS: Record<MomenContentType, string> = {
@@ -22,6 +23,7 @@ export const ADD_LABELS: Record<MomenContentType, string> = {
   event: 'acara',
   reminder: 'pengingat',
   theme: 'tema kartu',
+  map_theme: 'tema peta',
 };
 
 export const TAGS: MomenTag[] = ['milestone', 'bebas', 'mpasi', 'tradisi', 'bulanan', 'ukur'];
@@ -88,6 +90,21 @@ export const SOURCE_LABELS: Record<MomenSource, string> = {
   mpasi: 'MPASI pertama',
   event: 'Acara dan tradisi',
 };
+
+export const MAP_COLORS = [
+  ['sky', 'Warna langit'],
+  ['path', 'Warna jalan'],
+  ['path_edge', 'Warna tepi jalan'],
+  ['path_done', 'Warna jalan yang sudah dilewati'],
+] as const;
+
+export const MAP_IMAGES = [
+  ['scenery_url', 'Gambar pemandangan', 'Pemandangan'],
+  ['landmark_url', 'Gambar tujuan', 'Tujuan'],
+  ['balloons_url', 'Gambar balon', 'Balon'],
+  ['cloud_url', 'Gambar awan', 'Awan'],
+  ['butterfly_url', 'Gambar kupu-kupu', 'Kupu-kupu'],
+] as const;
 
 /** The sample child in every preview. */
 export const PREVIEW_NAME = 'Nara';

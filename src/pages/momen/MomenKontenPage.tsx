@@ -5,6 +5,7 @@ import {
   momenApi,
   type EventPayload,
   type IdeaPayload,
+  type MapThemePayload,
   type MomenContentItem,
   type MomenContentStatus,
   type MomenContentType,
@@ -27,7 +28,7 @@ import {
 
 const { Title, Text } = Typography;
 
-const TYPES: MomenContentType[] = ['idea', 'event', 'reminder', 'theme'];
+const TYPES: MomenContentType[] = ['idea', 'event', 'reminder', 'theme', 'map_theme'];
 
 const AGE_BANDS: Record<string, [number, number]> = {
   '0-6': [0, 6],
@@ -41,6 +42,7 @@ const idea = (i: Item) => i.payload as IdeaPayload;
 const event = (i: Item) => i.payload as EventPayload;
 const reminder = (i: Item) => i.payload as ReminderPayload;
 const theme = (i: Item) => i.payload as ThemePayload;
+const mapTheme = (i: Item) => i.payload as MapThemePayload;
 
 const columns = {
   idea: [
@@ -76,6 +78,11 @@ const columns = {
     },
     { title: 'Stiker', render: (_: unknown, i: Item) => theme(i).sticker_set },
     { title: 'Paket', render: (_: unknown, i: Item) => tierLabel(theme(i).tier) },
+  ],
+  map_theme: [
+    { title: 'Usia', render: (_: unknown, i: Item) => `Tahun ${mapTheme(i).year}` },
+    { title: 'Tema', render: (_: unknown, i: Item) => mapTheme(i).name },
+    { title: 'Tujuan', render: (_: unknown, i: Item) => mapTheme(i).landmark_label },
   ],
 };
 

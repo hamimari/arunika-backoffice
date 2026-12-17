@@ -1,6 +1,6 @@
 import api from './client';
 
-export type MomenContentType = 'idea' | 'event' | 'reminder' | 'theme';
+export type MomenContentType = 'idea' | 'event' | 'reminder' | 'theme' | 'map_theme';
 export type MomenContentStatus = 'draft' | 'live' | 'inactive';
 export type MomenTag = 'milestone' | 'bebas' | 'mpasi' | 'tradisi' | 'bulanan' | 'ukur';
 export type MomenTrigger = 'monthly' | 'birthday' | 'letter_open' | 'inactive';
@@ -20,6 +20,8 @@ export interface EventPayload {
   when_label: string;
   note: string;
   illustration_asset_id: string | null;
+  /** Month of age where the Peta map puts the flag. */
+  month?: number | null;
 }
 export interface ReminderPayload {
   trigger: MomenTrigger;
@@ -39,11 +41,27 @@ export interface ThemePayload {
   tier: MomenTier;
 }
 
+export interface MapThemePayload {
+  year: number;
+  name: string;
+  landmark_label: string;
+  sky: string;
+  path: string;
+  path_edge: string;
+  path_done: string;
+  scenery_url: string;
+  cloud_url: string;
+  butterfly_url: string;
+  balloons_url: string;
+  landmark_url: string;
+}
+
 export interface MomenPayloads {
   idea: IdeaPayload;
   event: EventPayload;
   reminder: ReminderPayload;
   theme: ThemePayload;
+  map_theme: MapThemePayload;
 }
 export type MomenPayload = MomenPayloads[MomenContentType];
 

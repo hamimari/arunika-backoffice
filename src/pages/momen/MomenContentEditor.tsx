@@ -4,6 +4,7 @@ import {
   momenApi,
   type EventPayload,
   type IdeaPayload,
+  type MapThemePayload,
   type MomenContentItem,
   type MomenContentType,
   type MomenPayload,
@@ -15,6 +16,8 @@ import { useAuthStore } from '../../store/authStore';
 import {
   ADD_LABELS,
   HEX,
+  MAP_COLORS,
+  MAP_IMAGES,
   PREVIEW_NAME,
   STICKER_SETS,
   TAGS,
@@ -32,6 +35,7 @@ const NOTES: Record<MomenContentType, string> = {
   idea: 'Milestone diisi sebagai teks sampai daftar milestone Tumbuh tersedia.',
   event: 'Acara hanya disarankan, tidak pernah dipaksakan. Orang tua bisa menyembunyikan acara yang tidak sesuai keluarganya.',
   reminder: 'Setelah usia 24 bulan, pengingat bulanan berganti ke ulang tahun saja.',
+  map_theme: 'Satu tema aktif per tahun usia. Tata letak jalan sama untuk semua tema; yang berubah hanya warna dan gambar.',
   theme: 'Kartu digambar di HP pengguna dari tema ini. Tidak ada foto yang dikirim ke server untuk membuat kartu.',
 };
 
@@ -39,6 +43,10 @@ const EMPTY: MomenPayloads = {
   idea: { min_months: 0, max_months: 1, text: '', milestone_label: null, tag: 'bebas' },
   event: { key: '', name: '', when_label: '', note: '', illustration_asset_id: null },
   reminder: { trigger: 'monthly', text: '', min_months: 1, max_months: 24, cap_days: 28, send_hour: 9 },
+  map_theme: {
+    year: 1, name: '', landmark_label: '', sky: '#CFEAF7', path: '#F6E6C8', path_edge: '#E9D3AE', path_done: '#F3C99A',
+    scenery_url: '', cloud_url: '', butterfly_url: '', balloons_url: '', landmark_url: '',
+  },
   theme: { key: '', name: '', bg: '#FFF8F1', ink: '#231F1C', accent: '#C8581A', sticker_set: 'angka', tier: 'free' },
 };
 
@@ -47,7 +55,7 @@ interface ApiError {
 }
 
 const itemName = (type: MomenContentType, p: MomenPayload): string =>
-  type === 'event' || type === 'theme' ? (p as EventPayload | ThemePayload).name : (p as IdeaPayload | ReminderPayload).text;
+  type === 'event' || type === 'theme' || type === 'map_theme' ? (p as EventPayload | ThemePayload | MapThemePayload).name : (p as IdeaPayload | ReminderPayload).text;
 
 function Phone({ children, bg = '#fff' }: { children: React.ReactNode; bg?: string }) {
   return (
@@ -102,6 +110,23 @@ function Preview({ type, payload }: { type: MomenContentType; payload: MomenPayl
           <Text type="secondary" style={{ fontSize: 12 }}>arunika · 09.00</Text>
           <div data-testid="reminder-preview" style={{ fontWeight: 600 }}>
             {renderReminderPreview(p.text, previewN(p.trigger))}
+          </div>
+        </div>
+      </Phone>
+    );
+  }
+  if (type === 'map_theme') {
+    const p = payload as MapThemePayload;
+    return (
+      <Phone bg={p.sky}>
+        <div style={{ position: 'relative', height: 360, overflow: 'hidden', margin: -16, borderRadius: 24 }}>
+          {p.scenery_url && <img alt="Pemandangan" src={p.scenery_url} style={{ width: '100%', display: 'block' }} />}
+          {p.landmark_url && <img alt="Tujuan" src={p.landmark_url} style={{ position: 'absolute', top: 70, left: 110, width: 60 }} />}
+          <div style={{ position: 'absolute', top: 130, left: 0, right: 0, textAlign: 'center', fontWeight: 700 }}>{p.landmark_label}</div>
+          <div style={{ position: 'absolute', top: 150, left: 115, width: 50, bottom: 0, background: p.path, border: `4px solid ${p.path_edge}`, borderRadius: 25 }} />
+          <div style={{ position: 'absolute', top: 270, left: 119, width: 42, bottom: 0, background: p.path_done, borderRadius: 25 }} />
+          <div style={{ position: 'absolute', top: 16, left: 16, display: 'flex', gap: 8 }}>
+            {MAP_IMAGES.slice(2).map(([k, , alt]) => (p[k] ? <img key={k} alt={alt} src={p[k]} style={{ height: 24 }} /> : null))}
           </div>
         </div>
       </Phone>
@@ -185,6 +210,7 @@ export default function MomenContentEditor({
   const idea = payload as IdeaPayload;
   const event = payload as EventPayload;
   const theme = payload as ThemePayload;
+  const map = payload as MapThemePayload;
 
   const range = (a: 'min_months', b: 'max_months', p: IdeaPayload | ReminderPayload, max: number) => (
     <Form.Item label="Rentang usia (bulan)" {...err(a)} {...err(b)}>
@@ -255,6 +281,9 @@ export default function MomenContentEditor({
               </Form.Item>
               <Form.Item label="Keterangan" htmlFor="m-note" {...err('note')}>
                 <Input id="m-note" maxLength={120} value={event.note} onChange={(e) => set({ note: e.target.value })} />
+              </Form.Item>
+              <Form.Item label="Bulan di peta" htmlFor="m-month" extra="Usia dalam bulan untuk bendera di Peta. Kosongkan jika tidak ditampilkan." {...err('month')}>
+                <InputNumber id="m-month" min={0} max={96} value={event.month ?? null} onChange={(v) => set({ month: v })} />
               </Form.Item>
               <Form.Item
                 label="Ilustrasi kartu"
@@ -337,6 +366,32 @@ export default function MomenContentEditor({
                   ]}
                 />
               </Form.Item>
+            </>
+          )}
+          {type === 'map_theme' && (
+            <>
+              <Form.Item label="Tahun usia" htmlFor="m-year" {...err('year')}>
+                <InputNumber id="m-year" min={1} max={8} value={map.year} onChange={(v) => set({ year: v ?? 1 })} />
+              </Form.Item>
+              <Form.Item label="Nama" htmlFor="m-mname" {...err('name')}>
+                <Input id="m-mname" maxLength={30} value={map.name} onChange={(e) => set({ name: e.target.value })} />
+              </Form.Item>
+              <Form.Item label="Teks tujuan" htmlFor="m-mlabel" {...err('landmark_label')}>
+                <Input id="m-mlabel" maxLength={40} value={map.landmark_label} onChange={(e) => set({ landmark_label: e.target.value })} />
+              </Form.Item>
+              {MAP_COLORS.map(([k, label]) => (
+                <Form.Item key={k} label={label} {...err(k)}>
+                  <Space>
+                    <ColorPicker value={map[k]} onChange={(c) => set({ [k]: c.toHexString().toUpperCase() })} />
+                    <Text code type={HEX.test(map[k]) ? undefined : 'danger'}>{map[k]}</Text>
+                  </Space>
+                </Form.Item>
+              ))}
+              {MAP_IMAGES.map(([k, label]) => (
+                <Form.Item key={k} label={label} htmlFor={`m-${k}`} {...err(k)}>
+                  <Input id={`m-${k}`} maxLength={500} placeholder="https://media.haloarunika.com/…" value={map[k]} onChange={(e) => set({ [k]: e.target.value.trim() })} />
+                </Form.Item>
+              ))}
             </>
           )}
           <Form.Item label="Urutan" htmlFor="m-sort">
